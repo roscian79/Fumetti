@@ -1,408 +1,335 @@
 <!DOCTYPE html>
 <html lang="it">
 <head>
-  <meta charset="UTF-8" />
-  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>HARMONIC — Lettore Fumetti</title>
-  <script src="https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js"></script>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HARMONIC</title>
   <style>
-    :root {
-      --bg: #0f0f12;
-      --panel: #18181f;
-      --border: #2a2a35;
-      --text: #f3f4f6;
-      --muted: #9ca3af;
-      --accent: #38bdf8;
-      --accent-hover: #0ea5e9;
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
     }
-
-    * { box-sizing: border-box; }
 
     body {
-      margin: 0;
-      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-      background: var(--bg);
-      color: var(--text);
+      background-color: #0b0d12;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
       min-height: 100vh;
-      display: flex;
-      flex-direction: column;
     }
 
-    header {
-      position: sticky;
-      top: 0;
-      z-index: 100;
-      background: rgba(24, 24, 31, 0.95);
-      backdrop-filter: blur(8px);
-      border-bottom: 1px solid var(--border);
-      padding: 10px 12px;
-    }
-
-    .menu-bar {
-      max-width: 900px;
+    .schermo {
+      display: none;
+      width: 100%;
+      max-width: 480px;
       margin: 0 auto;
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      justify-content: space-between;
+      min-height: 100vh;
+      padding: 16px;
+      background-color: #0b0d12;
     }
 
-    .brand {
-      font-weight: 700;
-      letter-spacing: 0.06em;
-      font-size: 0.95rem;
-      color: var(--accent);
-      margin-right: 4px;
+    .schermo.attivo {
+      display: block;
     }
 
-    .controls {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      align-items: center;
-      flex: 1;
-      justify-content: flex-end;
+    .titolo-app {
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
     }
 
-    select, button {
-      background: #23232e;
-      color: var(--text);
-      border: 1px solid var(--border);
-      border-radius: 8px;
-      padding: 7px 11px;
-      font-size: 0.9rem;
+    .btn-libro {
+      display: block;
+      width: 100%;
+      height: 24vh;
+      min-height: 140px;
+      margin-bottom: 14px;
+      border: 2px solid #333b4d;
+      border-radius: 14px;
+      background-color: #161a24;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: left;
+      padding: 18px;
       cursor: pointer;
     }
 
-    select:hover, button:hover {
-      border-color: var(--accent);
+    .btn-libro:active {
+      background-color: #242b3b;
     }
 
-    .btn-primary {
-      background: var(--accent);
-      color: #0b1120;
-      border-color: var(--accent);
-      font-weight: 600;
+    .btn-libro small {
+      display: block;
+      font-size: 13px;
+      font-weight: normal;
+      color: #b0b8c8;
+      margin-top: 6px;
     }
 
-    .btn-primary:hover {
-      background: var(--accent-hover);
-      border-color: var(--accent-hover);
+    .barra-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #262c3a;
     }
 
-    main {
-      flex: 1;
-      max-width: 720px;
+    .btn-indietro {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #3b4458;
+      background-color: #1b202c;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .titolo-sezione {
+      font-size: 16px;
+      font-weight: bold;
+    }
+
+    .btn-cap {
+      display: block;
       width: 100%;
-      margin: 0 auto;
-      padding: 16px 10px 40px;
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid #2c3446;
+      background-color: #151923;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .btn-cap:active {
+      background-color: #222938;
+    }
+
+    .tavola-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-bottom: 4px;
+      background-color: #000;
+    }
+
+    .tavola-mancante {
+      width: 100%;
+      min-height: 220px;
+      margin-bottom: 8px;
+      background-color: #151923;
+      border: 1px dashed #3b4458;
+      border-radius: 10px;
       display: flex;
       flex-direction: column;
       align-items: center;
-      gap: 12px;
-    }
-
-    .status {
-      color: var(--muted);
-      font-size: 0.9rem;
+      justify-content: center;
       text-align: center;
-      padding: 8px 0;
+      padding: 16px;
+      color: #c5cde0;
     }
 
-    .comic-page {
-      width: 100%;
-      display: block;
-      border-radius: 8px;
-      border: 1px solid var(--border);
-      background: #14141a;
-    }
-
-    .chapter-nav {
+    .nav-sotto {
       display: flex;
       gap: 10px;
-      justify-content: center;
-      width: 100%;
-      margin-top: 12px;
+      margin-top: 16px;
+      padding-bottom: 30px;
     }
 
-    /* Modale QR Code */
-    #qr-modal {
-      display: none;
-      position: fixed;
-      inset: 0;
-      background: rgba(0, 0, 0, 0.78);
-      align-items: center;
-      justify-content: center;
-      z-index: 9999;
-      padding: 16px;
-    }
-
-    .qr-card {
-      background: var(--panel);
-      border: 1px solid var(--border);
-      border-radius: 14px;
-      padding: 20px;
-      max-width: 340px;
-      width: 100%;
-      text-align: center;
-    }
-
-    .qr-card h2 {
-      margin: 0 0 8px;
-      font-size: 1.1rem;
-    }
-
-    .qr-box {
-      background: #ffffff;
-      padding: 12px;
+    .nav-sotto button {
+      flex: 1;
+      padding: 14px;
       border-radius: 10px;
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      margin: 10px 0;
-      min-width: 244px;
-      min-height: 244px;
+      border: 1px solid #3b4458;
+      background-color: #1b202c;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
     }
 
-    .qr-url {
-      font-size: 0.78rem;
-      color: var(--muted);
-      word-break: break-all;
-      margin: 6px 0 14px;
-    }
-
-    .qr-actions {
-      display: flex;
-      gap: 8px;
-      justify-content: center;
-    }
-
-    @media (max-width: 600px) {
-      .controls {
-        justify-content: flex-start;
-        width: 100%;
-      }
-      select {
-        flex: 1;
-        min-width: 120px;
-      }
+    .nav-sotto button:disabled {
+      opacity: 0.35;
     }
   </style>
 </head>
 <body>
 
-  <header>
-    <div class="menu-bar">
-      <div class="brand">HARMONIC</div>
-      <div class="controls">
-        <select id="project-select" aria-label="Progetto">
-          <option value="POLVERE E CENERE">POLVERE E CENERE</option>
-          <option value="ALARIS" selected>ALARIS</option>
-          <option value="BOREAL NEXUS">BOREAL NEXUS</option>
-        </select>
+  <div id="schermo-home" class="schermo attivo">
+    <div class="titolo-app">HARMONIC</div>
 
-        <select id="chapter-select" aria-label="Capitolo"></select>
+    <button id="btn-polvere" type="button" class="btn-libro">
+      1: POLVERE E CENERE
+      <small>11 capitoli • 10 tavole per capitolo</small>
+    </button>
 
-        <button id="btn-qr" type="button" class="btn-primary">QR Code</button>
-      </div>
+    <button id="btn-alaris" type="button" class="btn-libro">
+      2: ALARIS
+      <small>27 capitoli • 10 tavole per capitolo</small>
+    </button>
+
+    <button id="btn-boreal" type="button" class="btn-libro">
+      3: BOREAL NEXUS
+      <small>16 capitoli • 10 tavole per capitolo</small>
+    </button>
+  </div>
+
+  <div id="schermo-capitoli" class="schermo">
+    <div class="barra-top">
+      <button id="btn-home" type="button" class="btn-indietro">← Indietro</button>
+      <div id="titolo-libro" class="titolo-sezione"></div>
     </div>
-  </header>
+    <div id="lista-capitoli"></div>
+  </div>
 
-  <main>
-    <div id="status" class="status">Caricamento capitolo...</div>
-    <div id="pages" style="width:100%; display:flex; flex-direction:column; gap:12px;"></div>
-
-    <div class="chapter-nav">
-      <button id="prev-chapter" type="button">← Cap. precedente</button>
-      <button id="next-chapter" type="button">Cap. successivo →</button>
+  <div id="schermo-lettore" class="schermo">
+    <div class="barra-top">
+      <button id="btn-capitoli" type="button" class="btn-indietro">← Capitoli</button>
+      <div id="titolo-capitolo" class="titolo-sezione"></div>
     </div>
-  </main>
-
-  <!-- Finestra QR Code -->
-  <div id="qr-modal" role="dialog" aria-modal="true" aria-labelledby="qr-title">
-    <div class="qr-card">
-      <h2 id="qr-title">QR Code Capitolo</h2>
-      <div id="qr-output" class="qr-box"></div>
-      <div id="qr-url" class="qr-url"></div>
-      <div class="qr-actions">
-        <button id="qr-download" type="button" class="btn-primary">Scarica PNG</button>
-        <button id="qr-close" type="button">Chiudi</button>
-      </div>
+    <div id="contenitore-tavole"></div>
+    <div class="nav-sotto">
+      <button id="btn-prec" type="button">← Precedente</button>
+      <button id="btn-succ" type="button">Successivo →</button>
     </div>
   </div>
 
   <script>
     (function () {
-      const projectSelect = document.getElementById("project-select");
-      const chapterSelect = document.getElementById("chapter-select");
-      const pagesEl = document.getElementById("pages");
-      const statusEl = document.getElementById("status");
-      const prevBtn = document.getElementById("prev-chapter");
-      const nextBtn = document.getElementById("next-chapter");
+      /* =====================================================================
+         CONFIGURAZIONE CARTELLE E FORMATO IMMAGINI
+         Se usi .png o .webp al posto di .jpg, cambia ".jpg" in estensione.
+         ===================================================================== */
+      const CONFIG = {
+        polvere: {
+          titoloPulsante: "1: POLVERE E CENERE",
+          cartellaMadre: "POLVERE_E_CENERE",
+          capitoli: 11,
+          estensione: ".jpg"
+        },
+        alaris: {
+          titoloPulsante: "2: ALARIS",
+          cartellaMadre: "ALARIS",
+          capitoli: 27,
+          estensione: ".jpg"
+        },
+        boreal: {
+          titoloPulsante: "3: BOREAL NEXUS",
+          cartellaMadre: "BOREAL_NEXUS",
+          capitoli: 16,
+          estensione: ".jpg"
+        }
+      };
 
-      const btnQr = document.getElementById("btn-qr");
-      const qrModal = document.getElementById("qr-modal");
-      const qrOutput = document.getElementById("qr-output");
-      const qrUrl = document.getElementById("qr-url");
-      const qrDownload = document.getElementById("qr-download");
-      const qrClose = document.getElementById("qr-close");
+      const TAVOLE_PER_CAPITOLO = 10;
+      let libroAttuale = null;
+      let capitoloAttuale = 1;
 
-      // Numero massimo di capitoli nel menu e tavole controllate per capitolo
-      const MAX_CHAPTERS = 30;
-      const MAX_PAGES = 100;
-
-      function pad2(n) {
-        return String(n).padStart(2, "0");
+      function dueCifre(num) {
+        return String(num).padStart(2, "0");
       }
 
-      // Popola la tendina dei capitoli (01..30)
-      for (let i = 1; i <= MAX_CHAPTERS; i++) {
-        const opt = document.createElement("option");
-        opt.value = pad2(i);
-        opt.textContent = "Capitolo " + pad2(i);
-        chapterSelect.appendChild(opt);
+      // Costruisce il percorso esatto: es. "POLVERE_E_CENERE/01/01.jpg"
+      function costruisciPercorsoImmagine(chiaveLibro, numCap, numTavola) {
+        const dati = CONFIG[chiaveLibro];
+        const cartellaCap = dueCifre(numCap);
+        const nomeFile = dueCifre(numTavola) + dati.estensione;
+        return dati.cartellaMadre + "/" + cartellaCap + "/" + nomeFile;
       }
 
-      // Legge eventuali parametri dall'URL (?p=ALARIS&c=01)
-      function applyUrlParams() {
-        const params = new URLSearchParams(window.location.search);
-        const p = params.get("p");
-        const c = params.get("c");
-        if (p && [...projectSelect.options].some(o => o.value === p)) {
-          projectSelect.value = p;
-        }
-        if (c && [...chapterSelect.options].some(o => o.value === pad2(parseInt(c, 10)))) {
-          chapterSelect.value = pad2(parseInt(c, 10));
-        } else {
-          chapterSelect.value = "01";
-        }
+      function mostraSchermo(id) {
+        document.getElementById("schermo-home").classList.remove("attivo");
+        document.getElementById("schermo-capitoli").classList.remove("attivo");
+        document.getElementById("schermo-lettore").classList.remove("attivo");
+        document.getElementById(id).classList.add("attivo");
+        window.scrollTo(0, 0);
       }
 
-      function updateUrl() {
-        const url = new URL(window.location.href);
-        url.searchParams.set("p", projectSelect.value);
-        url.searchParams.set("c", chapterSelect.value);
-        window.history.replaceState({}, "", url.toString());
-      }
+      function apriLibro(chiave) {
+        libroAttuale = chiave;
+        const dati = CONFIG[chiave];
+        document.getElementById("titolo-libro").textContent = dati.titoloPulsante;
 
-      function loadImage(src) {
-        return new Promise((resolve) => {
-          const img = new Image();
-          img.onload = () => resolve(img);
-          img.onerror = () => resolve(null);
-          img.src = src;
-        });
-      }
+        const contenitore = document.getElementById("lista-capitoli");
+        contenitore.innerHTML = "";
 
-      let currentLoadId = 0;
-
-      async function loadChapter() {
-        const loadId = ++currentLoadId;
-        const project = projectSelect.value;
-        const chapter = chapterSelect.value;
-
-        updateUrl();
-        pagesEl.innerHTML = "";
-        statusEl.textContent = `Caricamento ${project} — Capitolo ${chapter}...`;
-
-        let found = 0;
-        for (let i = 1; i <= MAX_PAGES; i++) {
-          if (loadId !== currentLoadId) return;
-
-          const filePath = `${project}/${chapter}/${pad2(i)}.jpg`;
-          const img = await loadImage(filePath);
-
-          if (loadId !== currentLoadId) return;
-
-          if (!img) {
-            // Alla prima immagine mancante ci fermiamo
-            break;
-          }
-
-          img.className = "comic-page";
-          img.alt = `${project} Capitolo ${chapter} — Tavola ${pad2(i)}`;
-          pagesEl.appendChild(img);
-          found++;
-        }
-
-        if (found === 0) {
-          statusEl.textContent = `Nessuna tavola trovata in "${project}/${chapter}/01.jpg".`;
-        } else {
-          statusEl.textContent = `${project} — Capitolo ${chapter} (${found} tavole)`;
-        }
-
-        prevBtn.disabled = parseInt(chapter, 10) <= 1;
-        nextBtn.disabled = parseInt(chapter, 10) >= MAX_CHAPTERS;
-      }
-
-      projectSelect.addEventListener("change", () => {
-        chapterSelect.value = "01";
-        loadChapter();
-      });
-
-      chapterSelect.addEventListener("change", loadChapter);
-
-      prevBtn.addEventListener("click", () => {
-        const cur = parseInt(chapterSelect.value, 10);
-        if (cur > 1) {
-          chapterSelect.value = pad2(cur - 1);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          loadChapter();
-        }
-      });
-
-      nextBtn.addEventListener("click", () => {
-        const cur = parseInt(chapterSelect.value, 10);
-        if (cur < MAX_CHAPTERS) {
-          chapterSelect.value = pad2(cur + 1);
-          window.scrollTo({ top: 0, behavior: "smooth" });
-          loadChapter();
-        }
-      });
-
-      // Logica QR Code
-      btnQr.addEventListener("click", async () => {
-        const targetUrl = window.location.href;
-        qrOutput.innerHTML = "";
-        qrUrl.textContent = targetUrl;
-
-        if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
-          const canvas = document.createElement("canvas");
-          await window.QRCode.toCanvas(canvas, targetUrl, {
-            width: 220,
-            margin: 1,
-            color: { dark: "#000000", light: "#ffffff" }
+        for (let i = 1; i <= dati.capitoli; i++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-cap";
+          btn.textContent = "Capitolo " + dueCifre(i);
+          btn.addEventListener("click", function () {
+            apriCapitolo(i);
           });
-          qrOutput.appendChild(canvas);
-        } else {
-          qrOutput.textContent = "Libreria QR non disponibile: controlla la connessione.";
-          qrOutput.style.color = "#111";
+          contenitore.appendChild(btn);
         }
 
-        qrModal.style.display = "flex";
+        mostraSchermo("schermo-capitoli");
+      }
+
+      function apriCapitolo(numCap) {
+        capitoloAttuale = numCap;
+        const dati = CONFIG[libroAttuale];
+        document.getElementById("titolo-capitolo").textContent =
+          dati.cartellaMadre + " — Capitolo " + dueCifre(numCap);
+
+        const box = document.getElementById("contenitore-tavole");
+        box.innerHTML = "";
+
+        for (let t = 1; t <= TAVOLE_PER_CAPITOLO; t++) {
+          const percorso = costruisciPercorsoImmagine(libroAttuale, numCap, t);
+
+          const img = document.createElement("img");
+          img.className = "tavola-img";
+          img.src = percorso;
+          img.alt = "Tavola " + dueCifre(t);
+          img.loading = t <= 2 ? "eager" : "lazy";
+
+          img.addEventListener("error", function () {
+            const avviso = document.createElement("div");
+            avviso.className = "tavola-mancante";
+            avviso.innerHTML =
+              "<strong>Tavola " + dueCifre(t) + " di " + TAVOLE_PER_CAPITOLO + "</strong>" +
+              "<div style='margin-top:6px; font-size:13px;'>Immagine non ancora trovata</div>" +
+              "<small style='margin-top:8px; opacity:0.75;'>Percorso atteso: " + percorso + "</small>";
+            img.replaceWith(avviso);
+          });
+
+          box.appendChild(img);
+        }
+
+        document.getElementById("btn-prec").disabled = (numCap <= 1);
+        document.getElementById("btn-succ").disabled = (numCap >= dati.capitoli);
+
+        mostraSchermo("schermo-lettore");
+      }
+
+      document.getElementById("btn-polvere").addEventListener("click", function () { apriLibro("polvere"); });
+      document.getElementById("btn-alaris").addEventListener("click", function () { apriLibro("alaris"); });
+      document.getElementById("btn-boreal").addEventListener("click", function () { apriLibro("boreal"); });
+
+      document.getElementById("btn-home").addEventListener("click", function () { mostraSchermo("schermo-home"); });
+      document.getElementById("btn-capitoli").addEventListener("click", function () {
+        if (libroAttuale) apriLibro(libroAttuale);
       });
 
-      qrClose.addEventListener("click", () => {
-        qrModal.style.display = "none";
+      document.getElementById("btn-prec").addEventListener("click", function () {
+        if (libroAttuale && capitoloAttuale > 1) apriCapitolo(capitoloAttuale - 1);
       });
-
-      qrModal.addEventListener("click", (e) => {
-        if (e.target === qrModal) qrModal.style.display = "none";
+      document.getElementById("btn-succ").addEventListener("click", function () {
+        const dati = CONFIG[libroAttuale];
+        if (libroAttuale && capitoloAttuale < dati.capitoli) apriCapitolo(capitoloAttuale + 1);
       });
-
-      qrDownload.addEventListener("click", () => {
-        const canvas = qrOutput.querySelector("canvas");
-        if (!canvas) return;
-        const link = document.createElement("a");
-        const safeProject = projectSelect.value.replace(/\s+/g, "_");
-        link.download = `QR_${safeProject}_Cap${chapterSelect.value}.png`;
-        link.href = canvas.toDataURL("image/png");
-        link.click();
-      });
-
-      applyUrlParams();
-      loadChapter();
     })();
   </script>
 </body>
