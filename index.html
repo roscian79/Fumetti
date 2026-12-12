@@ -44,9 +44,9 @@
     .btn-libro {
       display: block;
       width: 100%;
-      height: 24vh;
-      min-height: 140px;
-      margin-bottom: 14px;
+      height: 20vh;
+      min-height: 120px;
+      margin-bottom: 12px;
       border: 2px solid #333b4d;
       border-radius: 14px;
       background-color: #161a24;
@@ -68,6 +68,33 @@
       font-weight: normal;
       color: #b0b8c8;
       margin-top: 6px;
+    }
+
+    /* PULSANTE ESPORTA FILE UNICO */
+    .btn-esporta {
+      display: block;
+      width: 100%;
+      margin-top: 18px;
+      padding: 16px;
+      border-radius: 12px;
+      border: 2px solid #2f6fed;
+      background-color: #193a7a;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .btn-esporta:active {
+      background-color: #2f6fed;
+    }
+
+    .info-peso {
+      text-align: center;
+      font-size: 12px;
+      color: #9aa3b2;
+      margin-top: 8px;
     }
 
     .barra-top {
@@ -115,28 +142,88 @@
       background-color: #222938;
     }
 
-    .tavola-img {
-      display: block;
+    .slot-tavola {
+      position: relative;
       width: 100%;
-      height: auto;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      overflow: hidden;
+      background-color: #151923;
+      border: 2px dashed #3b4458;
+    }
+
+    .slot-tavola.con-immagine {
+      border: none;
+      border-radius: 0;
       margin-bottom: 4px;
       background-color: #000;
     }
 
-    .tavola-mancante {
+    .btn-importa {
       width: 100%;
-      min-height: 220px;
-      margin-bottom: 8px;
-      background-color: #151923;
-      border: 1px dashed #3b4458;
-      border-radius: 10px;
+      min-height: 280px;
+      background: transparent;
+      border: none;
+      color: #d6deef;
       display: flex;
       flex-direction: column;
       align-items: center;
       justify-content: center;
       text-align: center;
-      padding: 16px;
-      color: #c5cde0;
+      padding: 20px;
+      cursor: pointer;
+    }
+
+    .btn-importa:active {
+      background-color: #1f2534;
+    }
+
+    .btn-importa strong {
+      font-size: 16px;
+      color: #ffffff;
+      margin-bottom: 6px;
+    }
+
+    .btn-importa .etichetta-importa {
+      display: inline-block;
+      margin-top: 12px;
+      padding: 10px 18px;
+      border-radius: 8px;
+      background-color: #2f6fed;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: bold;
+    }
+
+    .btn-importa small {
+      margin-top: 10px;
+      font-size: 12px;
+      color: #8f9bb3;
+    }
+
+    .tavola-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      cursor: pointer;
+    }
+
+    .badge-cambia {
+      position: absolute;
+      top: 8px;
+      right: 8px;
+      background: rgba(11, 13, 18, 0.8);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 12px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .input-file-nascosto {
+      display: none;
     }
 
     .nav-sotto {
@@ -170,18 +257,23 @@
 
     <button id="btn-polvere" type="button" class="btn-libro">
       1: POLVERE E CENERE
-      <small>11 capitoli • 10 tavole per capitolo</small>
+      <small>11 pulsanti • 10 immagini per capitolo</small>
     </button>
 
     <button id="btn-alaris" type="button" class="btn-libro">
       2: ALARIS
-      <small>27 capitoli • 10 tavole per capitolo</small>
+      <small>27 pulsanti • 10 immagini per capitolo</small>
     </button>
 
     <button id="btn-boreal" type="button" class="btn-libro">
       3: BOREAL NEXUS
-      <small>16 capitoli • 10 tavole per capitolo</small>
+      <small>16 pulsanti • 10 immagini per capitolo</small>
     </button>
+
+    <button id="btn-esporta" type="button" class="btn-esporta">
+      ⬇ ESPORTA FILE UNICO (index.html)
+    </button>
+    <div id="info-peso" class="info-peso">Immagini caricate: 0</div>
   </div>
 
   <div id="schermo-capitoli" class="schermo">
@@ -204,47 +296,96 @@
     </div>
   </div>
 
+  <input id="file-picker" type="file" accept="image/*" class="input-file-nascosto">
+
+  <!-- Qui vengono salvate in automatico le immagini quando esporti il file unico -->
+  <script id="dati-immagini" type="application/json">{}</script>
+
   <script>
     (function () {
-      /* =====================================================================
-         CONFIGURAZIONE CARTELLE E FORMATO IMMAGINI
-         Se usi .png o .webp al posto di .jpg, cambia ".jpg" in estensione.
-         ===================================================================== */
       const CONFIG = {
-        polvere: {
-          titoloPulsante: "1: POLVERE E CENERE",
-          cartellaMadre: "POLVERE_E_CENERE",
-          capitoli: 11,
-          estensione: ".jpg"
-        },
-        alaris: {
-          titoloPulsante: "2: ALARIS",
-          cartellaMadre: "ALARIS",
-          capitoli: 27,
-          estensione: ".jpg"
-        },
-        boreal: {
-          titoloPulsante: "3: BOREAL NEXUS",
-          cartellaMadre: "BOREAL_NEXUS",
-          capitoli: 16,
-          estensione: ".jpg"
-        }
+        polvere: { nome: "POLVERE E CENERE", pulsanti: 11 },
+        alaris:  { nome: "ALARIS",           pulsanti: 27 },
+        boreal:  { nome: "BOREAL NEXUS",     pulsanti: 16 }
       };
 
       const TAVOLE_PER_CAPITOLO = 10;
       let libroAttuale = null;
       let capitoloAttuale = 1;
+      let tavolaInModifica = null;
 
-      function dueCifre(num) {
-        return String(num).padStart(2, "0");
+      // Carica le immagini già incorporate nel file unico (se presenti)
+      let IMMAGINI = {};
+      try {
+        const raw = document.getElementById("dati-immagini").textContent.trim();
+        if (raw) IMMAGINI = JSON.parse(raw);
+      } catch (e) {
+        IMMAGINI = {};
       }
 
-      // Costruisce il percorso esatto: es. "POLVERE_E_CENERE/01/01.jpg"
-      function costruisciPercorsoImmagine(chiaveLibro, numCap, numTavola) {
-        const dati = CONFIG[chiaveLibro];
-        const cartellaCap = dueCifre(numCap);
-        const nomeFile = dueCifre(numTavola) + dati.estensione;
-        return dati.cartellaMadre + "/" + cartellaCap + "/" + nomeFile;
+      function chiaveImg(libro, cap, tav) {
+        return libro + "_c" + cap + "_t" + tav;
+      }
+
+      function aggiornaInfoPeso() {
+        const chiavi = Object.keys(IMMAGINI);
+        let bytes = 0;
+        chiavi.forEach(function (k) {
+          bytes += (IMMAGINI[k] || "").length;
+        });
+        const mb = (bytes / (1024 * 1024)).toFixed(1);
+        document.getElementById("info-peso").textContent =
+          "Immagini caricate: " + chiavi.length + " (circa " + mb + " MB)";
+      }
+
+      const filePicker = document.getElementById("file-picker");
+
+      filePicker.addEventListener("change", function (event) {
+        const file = event.target.files && event.target.files[0];
+        if (!file || !libroAttuale || !tavolaInModifica) return;
+
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          const dataUrl = e.target.result;
+          IMMAGINI[chiaveImg(libroAttuale, capitoloAttuale, tavolaInModifica)] = dataUrl;
+          renderSlotImmagine(tavolaInModifica, dataUrl);
+          aggiornaInfoPeso();
+        };
+        reader.readAsDataURL(file);
+        filePicker.value = "";
+      });
+
+      function apriSelettoreImmagine(numTavola) {
+        tavolaInModifica = numTavola;
+        filePicker.click();
+      }
+
+      function renderSlotImmagine(numTavola, src) {
+        const slot = document.getElementById("slot-tavola-" + numTavola);
+        if (!slot) return;
+
+        slot.classList.add("con-immagine");
+        slot.innerHTML = "";
+
+        const img = document.createElement("img");
+        img.className = "tavola-img";
+        img.src = src;
+        img.alt = "Tavola " + numTavola;
+        img.addEventListener("click", function () {
+          apriSelettoreImmagine(numTavola);
+        });
+
+        const badge = document.createElement("button");
+        badge.type = "button";
+        badge.className = "badge-cambia";
+        badge.textContent = "Cambia #" + numTavola;
+        badge.addEventListener("click", function (ev) {
+          ev.stopPropagation();
+          apriSelettoreImmagine(numTavola);
+        });
+
+        slot.appendChild(img);
+        slot.appendChild(badge);
       }
 
       function mostraSchermo(id) {
@@ -258,16 +399,16 @@
       function apriLibro(chiave) {
         libroAttuale = chiave;
         const dati = CONFIG[chiave];
-        document.getElementById("titolo-libro").textContent = dati.titoloPulsante;
+        document.getElementById("titolo-libro").textContent = dati.nome;
 
         const contenitore = document.getElementById("lista-capitoli");
         contenitore.innerHTML = "";
 
-        for (let i = 1; i <= dati.capitoli; i++) {
+        for (let i = 1; i <= dati.pulsanti; i++) {
           const btn = document.createElement("button");
           btn.type = "button";
           btn.className = "btn-cap";
-          btn.textContent = "Capitolo " + dueCifre(i);
+          btn.textContent = "Capitolo " + i;
           btn.addEventListener("click", function () {
             apriCapitolo(i);
           });
@@ -280,39 +421,69 @@
       function apriCapitolo(numCap) {
         capitoloAttuale = numCap;
         const dati = CONFIG[libroAttuale];
-        document.getElementById("titolo-capitolo").textContent =
-          dati.cartellaMadre + " — Capitolo " + dueCifre(numCap);
+        document.getElementById("titolo-capitolo").textContent = dati.nome + " — Cap. " + numCap;
 
         const box = document.getElementById("contenitore-tavole");
         box.innerHTML = "";
 
         for (let t = 1; t <= TAVOLE_PER_CAPITOLO; t++) {
-          const percorso = costruisciPercorsoImmagine(libroAttuale, numCap, t);
+          const k = chiaveImg(libroAttuale, numCap, t);
+          const percorsoRelativo = "cap" + numCap + "/" + String(t).padStart(2, "0") + ".jpg";
 
-          const img = document.createElement("img");
-          img.className = "tavola-img";
-          img.src = percorso;
-          img.alt = "Tavola " + dueCifre(t);
-          img.loading = t <= 2 ? "eager" : "lazy";
+          const slot = document.createElement("div");
+          slot.id = "slot-tavola-" + t;
+          slot.className = "slot-tavola";
+          box.appendChild(slot);
 
-          img.addEventListener("error", function () {
-            const avviso = document.createElement("div");
-            avviso.className = "tavola-mancante";
-            avviso.innerHTML =
-              "<strong>Tavola " + dueCifre(t) + " di " + TAVOLE_PER_CAPITOLO + "</strong>" +
-              "<div style='margin-top:6px; font-size:13px;'>Immagine non ancora trovata</div>" +
-              "<small style='margin-top:8px; opacity:0.75;'>Percorso atteso: " + percorso + "</small>";
-            img.replaceWith(avviso);
-          });
-
-          box.appendChild(img);
+          if (IMMAGINI[k]) {
+            renderSlotImmagine(t, IMMAGINI[k]);
+          } else {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "btn-importa";
+            btn.innerHTML =
+              "<strong>" + dati.nome + " — Cap. " + numCap + "</strong>" +
+              "<div>Immagine verticale " + t + " di " + TAVOLE_PER_CAPITOLO + "</div>" +
+              "<span class='etichetta-importa'>Importa immagine</span>" +
+              "<small>File previsto: " + percorsoRelativo + "</small>";
+            btn.addEventListener("click", function () {
+              apriSelettoreImmagine(t);
+            });
+            slot.appendChild(btn);
+          }
         }
 
         document.getElementById("btn-prec").disabled = (numCap <= 1);
-        document.getElementById("btn-succ").disabled = (numCap >= dati.capitoli);
+        document.getElementById("btn-succ").disabled = (numCap >= dati.pulsanti);
 
         mostraSchermo("schermo-lettore");
       }
+
+      // ESPORTA FILE UNICO: inserisce tutte le immagini dentro <script id="dati-immagini"> e scarica index.html
+      document.getElementById("btn-esporta").addEventListener("click", function () {
+        const jsonTag = document.getElementById("dati-immagini");
+        const cloneDoc = document.documentElement.cloneNode(true);
+
+        // Riporta sempre la schermata iniziale visibile nel file esportato
+        cloneDoc.querySelector("#schermo-home").classList.add("attivo");
+        cloneDoc.querySelector("#schermo-capitoli").classList.remove("attivo");
+        cloneDoc.querySelector("#schermo-lettore").classList.remove("attivo");
+
+        // Inietta il dizionario aggiornato delle immagini
+        cloneDoc.querySelector("#dati-immagini").textContent = JSON.stringify(IMMAGINI);
+
+        const htmlFinale = "<!DOCTYPE html>\n" + cloneDoc.outerHTML;
+        const blob = new Blob([htmlFinale], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      });
 
       document.getElementById("btn-polvere").addEventListener("click", function () { apriLibro("polvere"); });
       document.getElementById("btn-alaris").addEventListener("click", function () { apriLibro("alaris"); });
@@ -328,8 +499,10 @@
       });
       document.getElementById("btn-succ").addEventListener("click", function () {
         const dati = CONFIG[libroAttuale];
-        if (libroAttuale && capitoloAttuale < dati.capitoli) apriCapitolo(capitoloAttuale + 1);
+        if (libroAttuale && capitoloAttuale < dati.pulsanti) apriCapitolo(capitoloAttuale + 1);
       });
+
+      aggiornaInfoPeso();
     })();
   </script>
 </body>
