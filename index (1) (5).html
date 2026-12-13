@@ -1,0 +1,2077 @@
+<!DOCTYPE html>
+<html lang="it"><head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HARMONIC — Lettore Fumetti</title>
+  <style>
+    :root {
+      --bg-void: #0b0f17;
+      --bg-panel: #131924;
+      --bg-card: #1b2332;
+      --border-main: #242e40;
+      --border-strong: #374660;
+      --text-main: #f1f5f9;
+      --text-sec: #94a3b8;
+      --col-gold: #e0b354;
+      --col-blue: #4aa3df;
+      --col-green: #45b37c;
+      --col-red: #d94a4a;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* SCHERMATE */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+      position: relative;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* MENU PRINCIPALE (HOME) */
+    #homeScreen {
+      background: radial-gradient(circle at 50% 20%, #162033 0%, var(--bg-void) 75%);
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    }
+
+    .home-top {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-shrink: 0;
+    }
+
+    .home-center {
+      width: 100%;
+      max-width: 420px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      text-align: center;
+    }
+
+    .home-title {
+      margin: 0;
+      font-size: 26px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+
+    .home-sub {
+      margin: 6px 0 0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--col-gold);
+      text-transform: uppercase;
+    }
+
+    .menu-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .main-menu-btn {
+      width: 100%;
+      min-height: 60px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--bg-card);
+      border: 1.5px solid var(--col-gold);
+      color: var(--text-main);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      box-shadow: 0 6px 18px rgba(0, 0, 0, 0.3);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .main-menu-btn:active {
+      transform: scale(0.97);
+      background: rgba(224, 179, 84, 0.16);
+    }
+
+    .main-menu-btn-sub {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--col-gold);
+    }
+
+    .home-footer {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--text-sec);
+      text-transform: uppercase;
+      flex-shrink: 0;
+    }
+
+    /* SCHERMATA CAPITOLI */
+    #chaptersScreen {
+      background: radial-gradient(circle at 50% 10%, #162033 0%, var(--bg-void) 75%);
+      align-items: center;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(16px, env(safe-area-inset-bottom));
+      gap: 14px;
+    }
+
+    .chapters-header {
+      width: 100%;
+      max-width: 480px;
+      text-align: center;
+      flex-shrink: 0;
+    }
+
+    .chapters-book-title {
+      margin: 0;
+      font-size: 18px;
+      font-weight: 900;
+      letter-spacing: 0.14em;
+      color: var(--col-gold);
+      text-transform: uppercase;
+    }
+
+    .chapters-book-sub {
+      margin: 4px 0 0;
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      color: var(--text-sec);
+      text-transform: uppercase;
+    }
+
+    .chapters-grid-wrap {
+      width: 100%;
+      max-width: 480px;
+      flex: 1;
+      overflow-y: auto;
+      padding-right: 2px;
+    }
+
+    .chapters-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      padding-bottom: 12px;
+    }
+
+    .cap-btn {
+      min-height: 62px;
+      padding: 8px 6px;
+      border-radius: 9px;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      transition: transform 0.1s ease, border-color 0.15s ease;
+    }
+
+    .cap-btn.has-images {
+      background: var(--bg-card);
+      border-color: var(--col-gold);
+      box-shadow: 0 4px 12px rgba(224, 179, 84, 0.12);
+    }
+
+    .cap-btn:active {
+      transform: scale(0.96);
+    }
+
+    .cap-num {
+      font-size: 12px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .cap-count {
+      font-size: 9px;
+      font-weight: 800;
+      color: var(--text-sec);
+      text-transform: uppercase;
+    }
+
+    .cap-btn.has-images .cap-count {
+      color: var(--col-green);
+    }
+
+    /* SCHERMATA LETTORE FULL SCREEN */
+    .viewer-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      background: #05070b;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .stage img.hidden {
+      display: none;
+    }
+
+    .loader-pill {
+      position: absolute;
+      padding: 7px 14px;
+      border-radius: 999px;
+      background: rgba(19, 25, 36, 0.9);
+      border: 1px solid var(--border-strong);
+      color: var(--col-gold);
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: none;
+      z-index: 5;
+    }
+
+    .loader-pill.show {
+      display: inline-flex;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-sec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 320px;
+    }
+
+    .empty-state svg {
+      width: 56px;
+      height: 56px;
+      stroke: var(--col-gold);
+      fill: none;
+      stroke-width: 1.5;
+    }
+
+    .empty-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+
+    .empty-sub {
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    /* BARRE SOVRAPPOSTE (NASCONDIBILI CON UN TOCCO) */
+    .top-bar, .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(to bottom, rgba(11, 15, 23, 0.9), rgba(11, 15, 23, 0));
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .top-bar {
+      top: 0;
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .bottom-bar {
+      bottom: 0;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(11, 15, 23, 0.92), rgba(11, 15, 23, 0));
+      gap: 10px;
+    }
+
+    .viewer-shell.ui-hidden .top-bar {
+      opacity: 0;
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    .viewer-shell.ui-hidden .bottom-bar {
+      opacity: 0;
+      transform: translateY(100%);
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(19, 25, 36, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--col-gold);
+      white-space: nowrap;
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 9px;
+      border-radius: 6px;
+      background: rgba(19, 25, 36, 0.85);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+      white-space: nowrap;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(27, 35, 50, 0.9);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.97);
+      border-color: var(--col-gold);
+      color: var(--col-gold);
+    }
+
+    /* MODALI */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 15, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 92dvh;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--col-gold);
+      text-transform: uppercase;
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-gold {
+      background: var(--col-gold);
+      border-color: var(--col-gold);
+      color: var(--bg-void);
+    }
+
+    .btn-blue {
+      background: var(--col-blue);
+      border-color: var(--col-blue);
+      color: var(--bg-void);
+    }
+
+    .btn-green {
+      background: var(--col-green);
+      border-color: var(--col-green);
+      color: var(--bg-void);
+    }
+
+    .btn-red {
+      background: rgba(217, 74, 74, 0.16);
+      border-color: var(--col-red);
+      color: #fca5a5;
+    }
+
+    .btn-outline-gold {
+      background: var(--bg-void);
+      border-color: var(--col-gold);
+      color: var(--col-gold);
+    }
+
+    /* SEZIONE GITHUB IMPORT */
+    .gh-box {
+      background: var(--bg-void);
+      border: 1px solid var(--border-strong);
+      border-radius: 8px;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .gh-title {
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--col-blue);
+      text-transform: uppercase;
+    }
+
+    .field-row {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .field-grid-2 {
+      display: grid;
+      grid-template-columns: 1.3fr 1fr;
+      gap: 8px;
+    }
+
+    .field-lbl {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--text-sec);
+      text-transform: uppercase;
+    }
+
+    .text-input, .select-input {
+      width: 100%;
+      height: 36px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-panel);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+    }
+
+    .text-input:focus, .select-input:focus {
+      border-color: var(--col-blue);
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .toolbar-grid .full {
+      grid-column: 1 / -1;
+    }
+
+    .info-bar {
+      background: var(--bg-void);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-sec);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .info-bar strong {
+      color: var(--col-blue);
+    }
+
+    .img-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .img-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-main);
+      border-radius: 7px;
+    }
+
+    .img-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .img-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .img-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .img-size {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn.del {
+      border-color: var(--col-red);
+      color: #fca5a5;
+      background: rgba(217, 74, 74, 0.14);
+    }
+
+    .pin-input {
+      width: 100%;
+      height: 42px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.35em;
+      text-align: center;
+      outline: none;
+    }
+
+    .pin-input:focus {
+      border-color: var(--col-blue);
+    }
+
+    /* STILI MODALE QR CODE */
+    .qr-hint {
+      margin: 0;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-sec);
+      text-align: center;
+    }
+
+    .qr-canvas-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-void);
+    }
+
+    #qrCanvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 8px;
+      background: #ffffff;
+      display: block;
+    }
+
+    .qr-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .qr-actions .full {
+      grid-column: 1 / -1;
+    }
+
+    .notice {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--col-green);
+      min-height: 14px;
+      text-align: center;
+    }
+
+    .notice.err {
+      color: var(--col-red);
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MENU PRINCIPALE (3 LIBRI) -->
+  <section id="homeScreen" class="screen active" aria-label="Menu Principale">
+    <div class="home-top">
+      <div class="badge">HARMONIC</div>
+      <div class="top-actions">
+        <button id="homeFullscreenBtn" class="icon-btn" type="button" title="Schermo intero">⛶</button>
+        <button id="homeManageBtn" class="icon-btn" type="button" title="Gestione Immagini">⚙ GESTIONE</button>
+      </div>
+    </div>
+
+    <div class="home-center">
+      <div>
+        <h1 class="home-title">HARMONIC</h1>
+        <p class="home-sub">SCEGLI IL VOLUME</p>
+      </div>
+
+      <div id="booksMenu" class="menu-actions"></div>
+    </div>
+
+    <div class="home-footer">FULL SCREEN · SMARTPHONE</div>
+  </section>
+
+  <!-- SCHERMATA CAPITOLI -->
+  <section id="chaptersScreen" class="screen" aria-label="Elenco Capitoli">
+    <div class="home-top">
+      <button id="chaptersBackBtn" class="icon-btn" type="button">← MENU</button>
+      <div class="top-actions">
+        <button id="chaptersFullscreenBtn" class="icon-btn" type="button" title="Schermo intero">⛶</button>
+        <button id="chaptersManageBtn" class="icon-btn" type="button" title="Gestione Immagini">⚙</button>
+      </div>
+    </div>
+
+    <div class="chapters-header">
+      <h2 id="chaptersBookTitle" class="chapters-book-title">LIBRO</h2>
+      <p id="chaptersBookSub" class="chapters-book-sub">SELEZIONA UN CAPITOLO</p>
+    </div>
+
+    <div class="chapters-grid-wrap">
+      <div id="chaptersGrid" class="chapters-grid"></div>
+    </div>
+  </section>
+
+  <!-- LETTORE FULL SCREEN -->
+  <main id="viewerShell" class="screen viewer-shell" aria-label="Lettore Immagini">
+    <header class="top-bar">
+      <div class="top-actions">
+        <button id="backChaptersBtn" class="icon-btn" type="button" title="Torna ai Capitoli">← CAPITOLI</button>
+        <div id="counterBadge" class="badge">CAP. 1 · 0 / 0</div>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" class="icon-btn" type="button" title="Schermo intero">⛶</button>
+        <button id="manageBtn" class="icon-btn" type="button" title="Gestione Immagini">⚙</button>
+      </div>
+    </header>
+
+    <section id="stage" class="stage" aria-label="Area Immagine">
+      <div id="loaderPill" class="loader-pill">Caricamento...</div>
+      <img id="viewerImg" class="hidden" alt="Immagine">
+      <div id="emptyState" class="empty-state">
+        <svg viewBox="0 0 64 64">
+          <rect x="8" y="14" width="48" height="36" rx="4"></rect>
+          <circle cx="24" cy="28" r="4"></circle>
+          <path d="M12 44l14-12 10 8 8-6 8 10"></path>
+        </svg>
+        <div class="empty-title">Nessuna immagine in questo capitolo</div>
+        <div class="empty-sub">Tocca <strong>⚙</strong> in alto a destra per importare le immagini da <strong>GitHub</strong> per questo capitolo.</div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <button id="prevBtn" class="nav-btn" type="button">← Indietro</button>
+      <button id="nextBtn" class="nav-btn" type="button">Avanti →</button>
+    </footer>
+  </main>
+
+  <!-- MODALE PIN -->
+  <div id="pinModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:320px;">
+      <div class="modal-head">
+        <h2 class="modal-title">Accesso Gestione</h2>
+        <button class="btn" id="closePinBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off">
+        <div id="pinError" class="notice err"></div>
+        <button id="pinSubmitBtn" class="btn btn-gold" type="button">Sblocca</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GESTIONE IMMAGINI DA GITHUB -->
+  <div id="manageModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title">Gestione GitHub</h2>
+        <button class="btn" id="closeManageBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <div class="gh-box">
+          <div class="gh-title">Seleziona Destinazione</div>
+          <div class="field-grid-2">
+            <div class="field-row">
+              <label class="field-lbl" for="manageBookSelect">Volume</label>
+              <select id="manageBookSelect" class="select-input"></select>
+            </div>
+            <div class="field-row">
+              <label class="field-lbl" for="manageCapSelect">Capitolo</label>
+              <select id="manageCapSelect" class="select-input"></select>
+            </div>
+          </div>
+
+          <div class="gh-title" style="margin-top:4px;">Importa dal Repository GitHub</div>
+          <div class="field-row">
+            <label class="field-lbl" for="ghRepoInput">Utente / Repository</label>
+            <input id="ghRepoInput" class="text-input" type="text" autocomplete="off" placeholder="roscian79/Fumetti">
+          </div>
+          <div class="field-row">
+            <label class="field-lbl" for="ghPathInput">Cartella su GitHub (opzionale)</label>
+            <input id="ghPathInput" class="text-input" type="text" autocomplete="off" placeholder="es. boreal/cap1 (vuoto = principale)">
+          </div>
+          <button id="ghImportBtn" class="btn btn-blue" type="button">↓ Carica Immagini nel Capitolo</button>
+        </div>
+
+        <div class="toolbar-grid">
+          <button id="openQrBtn" class="btn btn-green" type="button">Link e QR Code</button>
+          <button id="clearCapBtn" class="btn btn-red" type="button">Svuota Capitolo</button>
+          <button id="exportBtn" class="btn btn-gold full" type="button">Esporta index.html (Leggero)</button>
+        </div>
+
+        <div class="info-bar">
+          <span id="statsCount">Immagini cap.: <strong>0</strong></span>
+          <span id="statsSize">Peso index.html: <strong>~0 KB</strong></span>
+        </div>
+
+        <div id="manageNotice" class="notice"></div>
+        <div id="imgList" class="img-list"></div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:9px;color:var(--text-sec);font-weight:700;">BRANCH FISSO: MAIN · LINK LEGGERI</span>
+        <button id="doneManageBtn" class="btn btn-blue" type="button" style="height:30px;">Applica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE LINK E QR CODE -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-head">
+        <h2 class="modal-title">Link e QR Code</h2>
+        <button class="btn" id="closeQrTopBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <p class="qr-hint">Incolla il link pubblico di GitHub Pages per salvarlo e generare il QR Code scansionabile offline.</p>
+        <input id="qrLinkInput" class="text-input" type="url" autocomplete="off" placeholder="https://roscian79.github.io/Fumetti/">
+        <div class="qr-canvas-wrap">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <div id="qrNotice" class="notice"></div>
+        </div>
+        <div class="qr-actions">
+          <button id="qrSaveLinkBtn" class="btn btn-gold" type="button">Salva Link</button>
+          <button id="qrCopyLinkBtn" class="btn btn-blue" type="button">Copia Link</button>
+          <button id="qrDownloadBtn" class="btn btn-outline-gold full" type="button">Scarica QR Code (PNG)</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:9px;color:var(--text-sec);font-weight:700;">QR OFFLINE · HARMONIC</span>
+        <button id="closeQrBtn" class="btn btn-blue" type="button" style="height:30px;">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLEAN_HTML_SNAPSHOT = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    /*__READER_EMBEDDED_ASSETS_START__*/
+    const EMBEDDED_ASSETS = {"chapters":{"alaris_1":[{"name":"01.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/01.jpg","size":528121},{"name":"02.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/02.jpg","size":546673},{"name":"03.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/03.jpg","size":533429},{"name":"04.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/04.jpg","size":546571},{"name":"05.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/05.jpg","size":495963},{"name":"06.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/06.jpg","size":507001},{"name":"07.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/07.jpg","size":446554},{"name":"08.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/08.jpg","size":563913},{"name":"09.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/09.jpg","size":483509},{"name":"10.jpg","url":"https://raw.githubusercontent.com/roscian79/Fumetti/main/10.jpg","size":464757}]},"chapterPaths":{"boreal_nexus_1":"","alaris_1":""},"shareLink":"https://roscian79.github.io/Fumetti/","github":{"repo":"roscian79/Fumetti"}};
+    /*__READER_EMBEDDED_ASSETS_END__*/
+
+    (() => {
+      "use strict";
+
+      const ADMIN_PIN = "090512";
+      const FIXED_BRANCH = "main";
+      const DB_NAME = "harmonic_reader_db_v2";
+      const STORE_NAME = "library";
+      const SHARE_LINK_KEY = "harmonic_reader_share_link_v2";
+
+      const BOOKS = [
+        { id: "polvere_e_cenere", title: "POLVERE E CENERE", chapters: 11 },
+        { id: "alaris",           title: "ALARIS",           chapters: 27 },
+        { id: "boreal_nexus",     title: "BOREAL NEXUS",     chapters: 16 }
+      ];
+
+      let chaptersData = {};
+      let chapterPaths = {};
+      let githubRepo = "roscian79/Fumetti";
+
+      let activeBookId = BOOKS[0].id;
+      let activeCapNum = 1;
+      let currentIndex = 0;
+
+      let manageBookId = BOOKS[2].id;
+      let manageCapNum = 1;
+
+      let unlocked = false;
+      let lastTouchTime = 0;
+
+      const DOM = {
+        homeScreen: document.getElementById("homeScreen"),
+        homeFullscreenBtn: document.getElementById("homeFullscreenBtn"),
+        homeManageBtn: document.getElementById("homeManageBtn"),
+        booksMenu: document.getElementById("booksMenu"),
+
+        chaptersScreen: document.getElementById("chaptersScreen"),
+        chaptersBackBtn: document.getElementById("chaptersBackBtn"),
+        chaptersFullscreenBtn: document.getElementById("chaptersFullscreenBtn"),
+        chaptersManageBtn: document.getElementById("chaptersManageBtn"),
+        chaptersBookTitle: document.getElementById("chaptersBookTitle"),
+        chaptersBookSub: document.getElementById("chaptersBookSub"),
+        chaptersGrid: document.getElementById("chaptersGrid"),
+
+        viewerShell: document.getElementById("viewerShell"),
+        backChaptersBtn: document.getElementById("backChaptersBtn"),
+        stage: document.getElementById("stage"),
+        loaderPill: document.getElementById("loaderPill"),
+        viewerImg: document.getElementById("viewerImg"),
+        emptyState: document.getElementById("emptyState"),
+        counterBadge: document.getElementById("counterBadge"),
+        fullscreenBtn: document.getElementById("fullscreenBtn"),
+        manageBtn: document.getElementById("manageBtn"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+
+        pinModal: document.getElementById("pinModal"),
+        pinInput: document.getElementById("pinInput"),
+        pinError: document.getElementById("pinError"),
+        pinSubmitBtn: document.getElementById("pinSubmitBtn"),
+        closePinBtn: document.getElementById("closePinBtn"),
+
+        manageModal: document.getElementById("manageModal"),
+        closeManageBtn: document.getElementById("closeManageBtn"),
+        doneManageBtn: document.getElementById("doneManageBtn"),
+        manageBookSelect: document.getElementById("manageBookSelect"),
+        manageCapSelect: document.getElementById("manageCapSelect"),
+        ghRepoInput: document.getElementById("ghRepoInput"),
+        ghPathInput: document.getElementById("ghPathInput"),
+        ghImportBtn: document.getElementById("ghImportBtn"),
+        openQrBtn: document.getElementById("openQrBtn"),
+        clearCapBtn: document.getElementById("clearCapBtn"),
+        exportBtn: document.getElementById("exportBtn"),
+        statsCount: document.getElementById("statsCount"),
+        statsSize: document.getElementById("statsSize"),
+        manageNotice: document.getElementById("manageNotice"),
+        imgList: document.getElementById("imgList"),
+
+        qrModal: document.getElementById("qrModal"),
+        closeQrTopBtn: document.getElementById("closeQrTopBtn"),
+        closeQrBtn: document.getElementById("closeQrBtn"),
+        qrLinkInput: document.getElementById("qrLinkInput"),
+        qrCanvas: document.getElementById("qrCanvas"),
+        qrNotice: document.getElementById("qrNotice"),
+        qrSaveLinkBtn: document.getElementById("qrSaveLinkBtn"),
+        qrCopyLinkBtn: document.getElementById("qrCopyLinkBtn"),
+        qrDownloadBtn: document.getElementById("qrDownloadBtn")
+      };
+
+      /* --- UTILITÀ LIBRI E CAPITOLI --- */
+      function getBook(bookId) {
+        return BOOKS.find((b) => b.id === bookId) || BOOKS[0];
+      }
+
+      function capKey(bookId, capNum) {
+        return bookId + "_" + capNum;
+      }
+
+      function getChapterImages(bookId, capNum) {
+        const list = chaptersData[capKey(bookId, capNum)];
+        return Array.isArray(list) ? list : [];
+      }
+
+      function getBookStats(bookId) {
+        const book = getBook(bookId);
+        let filledCaps = 0;
+        let totalImgs = 0;
+        for (let i = 1; i <= book.chapters; i++) {
+          const imgs = getChapterImages(bookId, i);
+          if (imgs.length > 0) {
+            filledCaps++;
+            totalImgs += imgs.length;
+          }
+        }
+        return { filledCaps, totalImgs };
+      }
+
+      function showScreen(screenEl) {
+        DOM.homeScreen.classList.remove("active");
+        DOM.chaptersScreen.classList.remove("active");
+        DOM.viewerShell.classList.remove("active");
+        if (screenEl) screenEl.classList.add("active");
+      }
+
+      /* --- LINK SALVATO --- */
+      const SHARE_LINK = (() => {
+        let mem = "";
+        return {
+          get() {
+            try {
+              const saved = window.localStorage.getItem(SHARE_LINK_KEY);
+              if (saved && saved.trim()) return saved.trim();
+            } catch (e) {}
+            if (mem && mem.trim()) return mem.trim();
+            if (EMBEDDED_ASSETS && EMBEDDED_ASSETS.shareLink && EMBEDDED_ASSETS.shareLink.trim()) {
+              return EMBEDDED_ASSETS.shareLink.trim();
+            }
+            return "";
+          },
+          set(url) {
+            const clean = String(url || "").trim();
+            mem = clean;
+            try { window.localStorage.setItem(SHARE_LINK_KEY, clean); } catch (e) {}
+            return clean;
+          }
+        };
+      })();
+
+      /* --- ENCODER QR CODE 100% OFFLINE --- */
+      const QR_GEN = (() => {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x = (x << 1) ^ (x >= 128 ? 0x11d : 0);
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) { return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]]; }
+
+        function rsGenPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsCompute(data, ecLen) {
+          const gen = rsGenPoly(ecLen);
+          const rem = new Uint8Array(ecLen);
+          for (let i = 0; i < data.length; i++) {
+            const factor = data[i] ^ rem[0];
+            for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+            rem[ecLen - 1] = 0;
+            if (factor !== 0) {
+              for (let j = 0; j < ecLen; j++) rem[j] ^= gfMul(gen[j + 1], factor);
+            }
+          }
+          return Array.from(rem);
+        }
+
+        const SPECS = [
+          null,
+          [1,  19,  7, [[1, 19]], []],
+          [2,  34, 10, [[1, 34]], [6, 18]],
+          [3,  55, 15, [[1, 55]], [6, 22]],
+          [4,  80, 20, [[1, 80]], [6, 26]],
+          [5, 108, 26, [[1, 108]], [6, 30]],
+          [6, 136, 18, [[2, 68]], [6, 34]],
+          [7, 156, 20, [[2, 78]], [6, 22, 38]],
+          [8, 194, 24, [[2, 97]], [6, 24, 42]],
+          [9, 232, 30, [[2, 116]], [6, 26, 46]],
+          [10, 274, 18, [[2, 68], [2, 69]], [6, 28, 50]]
+        ];
+
+        function toUtf8Bytes(str) {
+          const out = [];
+          for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            if (c < 0x80) out.push(c);
+            else if (c < 0x800) out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+            else out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+          }
+          return out;
+        }
+
+        function formatBits(mask) {
+          const data = (1 << 3) | mask;
+          let rem = data << 10;
+          for (let i = 14; i >= 10; i--) {
+            if ((rem >> i) & 1) rem ^= (0x537 << (i - 10));
+          }
+          return ((data << 10) | rem) ^ 0x5412;
+        }
+
+        function versionBits(ver) {
+          let rem = ver << 12;
+          for (let i = 17; i >= 12; i--) {
+            if ((rem >> i) & 1) rem ^= (0x1f25 << (i - 12));
+          }
+          return (ver << 12) | rem;
+        }
+
+        function buildMatrix(text) {
+          const bytes = toUtf8Bytes(text);
+          let spec = null;
+          for (let v = 1; v < SPECS.length; v++) {
+            const countBits = v >= 10 ? 16 : 8;
+            const maxBytes = SPECS[v][1] - Math.ceil((4 + countBits) / 8);
+            if (bytes.length <= maxBytes) { spec = SPECS[v]; break; }
+          }
+          if (!spec) return null;
+
+          const [ver, totalData, ecPerBlock, blocksDef, alignCenters] = spec;
+          const size = ver * 4 + 17;
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          };
+
+          pushBits(4, 4);
+          pushBits(bytes.length, ver >= 10 ? 16 : 8);
+          bytes.forEach((b) => pushBits(b, 8));
+
+          const maxBits = totalData * 8;
+          pushBits(0, Math.min(4, maxBits - bits.length));
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          let padToggle = true;
+          while (bits.length < maxBits) {
+            pushBits(padToggle ? 0xec : 0x11, 8);
+            padToggle = !padToggle;
+          }
+
+          const dataBytes = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            dataBytes.push(b);
+          }
+
+          const dataBlocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+          blocksDef.forEach(([cnt, dLen]) => {
+            for (let i = 0; i < cnt; i++) {
+              const blk = dataBytes.slice(offset, offset + dLen);
+              offset += dLen;
+              dataBlocks.push(blk);
+              ecBlocks.push(rsCompute(blk, ecPerBlock));
+            }
+          });
+
+          const finalBytes = [];
+          const maxDataLen = Math.max(...dataBlocks.map((b) => b.length));
+          for (let i = 0; i < maxDataLen; i++) {
+            dataBlocks.forEach((b) => { if (i < b.length) finalBytes.push(b[i]); });
+          }
+          for (let i = 0; i < ecPerBlock; i++) {
+            ecBlocks.forEach((b) => { if (i < b.length) finalBytes.push(b[i]); });
+          }
+
+          const mat = Array.from({ length: size }, () => new Int8Array(size));
+          const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+          const setFunc = (r, c, val) => {
+            if (r < 0 || c < 0 || r >= size || c >= size) return;
+            mat[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          };
+
+          const drawFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const r = r0 + dr, c = c0 + dc;
+                if (r < 0 || c < 0 || r >= size || c >= size) continue;
+                const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                const center = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                setFunc(r, c, inBox && (border || center) ? 1 : 0);
+              }
+            }
+          };
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          for (let i = 8; i < size - 8; i++) {
+            setFunc(6, i, i % 2 === 0 ? 1 : 0);
+            setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+          }
+
+          for (let i = 0; i < alignCenters.length; i++) {
+            for (let j = 0; j < alignCenters.length; j++) {
+              const r0 = alignCenters[i], c0 = alignCenters[j];
+              if (isFunc[r0][c0]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  setFunc(r0 + dr, c0 + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0);
+                }
+              }
+            }
+          }
+
+          for (let i = 0; i < 9; i++) {
+            if (!isFunc[8][i]) setFunc(8, i, 0);
+            if (!isFunc[i][8]) setFunc(i, 8, 0);
+          }
+          for (let i = 0; i < 8; i++) {
+            setFunc(8, size - 1 - i, 0);
+            setFunc(size - 1 - i, 8, 0);
+          }
+          setFunc(size - 8, 8, 1);
+
+          if (ver >= 7) {
+            const vb = versionBits(ver);
+            for (let i = 0; i < 18; i++) {
+              const bit = (vb >> i) & 1;
+              const r = Math.floor(i / 3), c = size - 11 + (i % 3);
+              setFunc(r, c, bit);
+              setFunc(c, r, bit);
+            }
+          }
+
+          const streamBits = [];
+          finalBytes.forEach((b) => {
+            for (let i = 7; i >= 0; i--) streamBits.push((b >> i) & 1);
+          });
+
+          let bi = 0, up = true;
+          for (let col = size - 1; col >= 1; col -= 2) {
+            if (col === 6) col = 5;
+            for (let step = 0; step < size; step++) {
+              const r = up ? size - 1 - step : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = col - dx;
+                if (!isFunc[r][c]) {
+                  const bit = bi < streamBits.length ? streamBits[bi++] : 0;
+                  mat[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+                }
+              }
+            }
+            up = !up;
+          }
+
+          const fb = formatBits(0);
+          for (let i = 0; i <= 5; i++) mat[8][i] = (fb >> (14 - i)) & 1;
+          mat[8][7] = (fb >> 8) & 1;
+          mat[8][8] = (fb >> 7) & 1;
+          mat[7][8] = (fb >> 6) & 1;
+          for (let i = 9; i < 15; i++) mat[14 - i][8] = (fb >> (14 - i)) & 1;
+          for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (fb >> i) & 1;
+          for (let i = 8; i < 15; i++) mat[size - 15 + i][8] = (fb >> i) & 1;
+
+          return mat;
+        }
+
+        function drawToCanvas(canvas, text) {
+          if (!canvas) return false;
+          try {
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width, h = canvas.height;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+
+            if (!text || !text.trim()) {
+              ctx.fillStyle = "#64748b";
+              ctx.font = "bold 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText("INSERISCI UN LINK", w / 2, h / 2 - 8);
+              ctx.fillText("E PREMI SALVA LINK", w / 2, h / 2 + 10);
+              return false;
+            }
+
+            const mat = buildMatrix(text.trim());
+            if (!mat) {
+              ctx.fillStyle = "#d94a4a";
+              ctx.font = "bold 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText("LINK TROPPO LUNGO", w / 2, h / 2);
+              return false;
+            }
+
+            const n = mat.length, quiet = 4, total = n + quiet * 2;
+            const cell = Math.floor(Math.min(w, h) / total);
+            const offset = Math.floor((w - cell * n) / 2);
+            ctx.fillStyle = "#0b0f17";
+
+            for (let r = 0; r < n; r++) {
+              for (let c = 0; c < n; c++) {
+                if (mat[r][c]) ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+              }
+            }
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        return { drawToCanvas };
+      })();
+
+      /* --- INDEXEDDB --- */
+      let dbPromise = null;
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = window.indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return dbPromise;
+      }
+
+      async function loadStateFromDB() {
+        const db = await openDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const req = tx.objectStore(STORE_NAME).get("state");
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function saveStateToDB() {
+        const db = await openDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).put({
+              chapters: chaptersData,
+              chapterPaths,
+              github: { repo: githubRepo }
+            }, "state");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      /* --- IMPORTAZIONE DA GITHUB (BRANCH FISSO: main) --- */
+      function parseGithubInput(rawRepo, rawPath) {
+        let repo = String(rawRepo || "").trim();
+        let path = String(rawPath || "").trim().replace(/^\/+|\/+$/g, "");
+
+        const urlMatch = repo.match(/github\.com\/([^\/]+)\/([^\/\?#]+)(?:\/tree\/[^\/]+(?:\/(.*))?)?/i);
+        if (urlMatch) {
+          repo = urlMatch[1] + "/" + urlMatch[2].replace(/\.git$/i, "");
+          if (urlMatch[3] && !path) path = urlMatch[3].replace(/^\/+|\/+$/g, "");
+        } else {
+          repo = repo.replace(/^\/+|\/+$/g, "");
+        }
+        return { repo, path };
+      }
+
+      async function importFromGithub() {
+        const parsed = parseGithubInput(DOM.ghRepoInput.value, DOM.ghPathInput.value);
+        if (!parsed.repo || !parsed.repo.includes("/")) {
+          showNotice("Inserisci utente/repository (es. roscian79/Fumetti).", true);
+          return;
+        }
+
+        const key = capKey(manageBookId, manageCapNum);
+        DOM.ghRepoInput.value = parsed.repo;
+        DOM.ghPathInput.value = parsed.path;
+        githubRepo = parsed.repo;
+        chapterPaths[key] = parsed.path;
+
+        DOM.ghImportBtn.disabled = true;
+        DOM.ghImportBtn.textContent = "Caricamento da GitHub...";
+        showNotice("Connessione a GitHub in corso...");
+
+        try {
+          const encodedPath = parsed.path
+            ? "/" + parsed.path.split("/").map(encodeURIComponent).join("/")
+            : "";
+          const apiUrl =
+            "https://api.github.com/repos/" +
+            parsed.repo +
+            "/contents" +
+            encodedPath +
+            "?ref=" +
+            FIXED_BRANCH;
+
+          const res = await fetch(apiUrl, {
+            headers: { "Accept": "application/vnd.github.v3+json" }
+          });
+
+          if (!res.ok) {
+            if (res.status === 404) {
+              throw new Error("Repository o cartella non trovati (verifica che il repo sia pubblico).");
+            }
+            if (res.status === 403) {
+              throw new Error("Limite richieste GitHub raggiunto. Riprova tra qualche minuto.");
+            }
+            throw new Error("Errore GitHub (" + res.status + ").");
+          }
+
+          const data = await res.json();
+          if (!Array.isArray(data)) {
+            throw new Error("Il percorso indicato non è una cartella.");
+          }
+
+          const found = data
+            .filter((item) => item.type === "file" && /\.(jpe?g|png|webp|gif)$/i.test(item.name) && item.download_url)
+            .sort((a, b) => a.name.localeCompare(b.name, undefined, { numeric: true, sensitivity: "base" }))
+            .map((item) => ({
+              name: item.name,
+              url: item.download_url,
+              size: item.size || 0
+            }));
+
+          if (found.length === 0) {
+            showNotice("Nessuna immagine (.jpg, .png, .webp, .gif) trovata in questo percorso.", true);
+          } else {
+            chaptersData[key] = found;
+            if (activeBookId === manageBookId && activeCapNum === manageCapNum) {
+              currentIndex = 0;
+            }
+            await saveStateToDB();
+            renderAll();
+            renderManageList();
+            showNotice(found.length + " immagini salvate in " + getBook(manageBookId).title + " · Cap. " + manageCapNum + ".");
+          }
+        } catch (err) {
+          showNotice(err.message || "Impossibile caricare dal repository.", true);
+        } finally {
+          DOM.ghImportBtn.disabled = false;
+          DOM.ghImportBtn.textContent = "↓ Carica Immagini nel Capitolo";
+        }
+      }
+
+      function estimateKB() {
+        const payload = JSON.stringify({
+          chapters: chaptersData,
+          chapterPaths,
+          shareLink: SHARE_LINK.get(),
+          github: { repo: githubRepo }
+        });
+        const bytes = CLEAN_HTML_SNAPSHOT.length + payload.length;
+        return Math.max(1, Math.round(bytes / 1024));
+      }
+
+      /* --- RENDER HOME, CAPITOLI E LETTORE --- */
+      function renderHome() {
+        DOM.booksMenu.innerHTML = "";
+        BOOKS.forEach((book) => {
+          const stats = getBookStats(book.id);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "main-menu-btn";
+          btn.innerHTML = `
+            <span>${escapeHtml(book.title)}</span>
+            <span class="main-menu-btn-sub">${book.chapters} CAPITOLI · ${stats.totalImgs} IMMAGINI</span>
+          `;
+          btn.addEventListener("click", () => {
+            requestMobileFullscreen();
+            activeBookId = book.id;
+            renderChapters();
+            showScreen(DOM.chaptersScreen);
+          });
+          DOM.booksMenu.appendChild(btn);
+        });
+      }
+
+      function renderChapters() {
+        const book = getBook(activeBookId);
+        const stats = getBookStats(book.id);
+        DOM.chaptersBookTitle.textContent = book.title;
+        DOM.chaptersBookSub.textContent = book.chapters + " CAPITOLI · " + stats.filledCaps + " DISPONIBILI";
+
+        DOM.chaptersGrid.innerHTML = "";
+        for (let i = 1; i <= book.chapters; i++) {
+          const imgs = getChapterImages(book.id, i);
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "cap-btn" + (imgs.length > 0 ? " has-images" : "");
+          btn.innerHTML = `
+            <span class="cap-num">CAP. ${i}</span>
+            <span class="cap-count">${imgs.length > 0 ? (imgs.length + " IMG") : "VUOTO"}</span>
+          `;
+          btn.addEventListener("click", () => {
+            requestMobileFullscreen();
+            activeCapNum = i;
+            currentIndex = 0;
+            DOM.viewerShell.classList.remove("ui-hidden");
+            renderViewer();
+            showScreen(DOM.viewerShell);
+          });
+          DOM.chaptersGrid.appendChild(btn);
+        }
+      }
+
+      function preloadAdjacent(imgs, idx) {
+        [idx + 1, idx - 1].forEach((i) => {
+          if (i >= 0 && i < imgs.length) {
+            const pre = new Image();
+            pre.src = imgs[i].url || "";
+          }
+        });
+      }
+
+      function renderViewer() {
+        const imgs = getChapterImages(activeBookId, activeCapNum);
+        const total = imgs.length;
+
+        if (total === 0) {
+          currentIndex = 0;
+          DOM.counterBadge.textContent = "CAP. " + activeCapNum + " · 0 / 0";
+          DOM.viewerImg.classList.add("hidden");
+          DOM.viewerImg.removeAttribute("src");
+          DOM.loaderPill.classList.remove("show");
+          DOM.emptyState.style.display = "flex";
+          DOM.prevBtn.disabled = true;
+          DOM.nextBtn.disabled = true;
+          return;
+        }
+
+        if (currentIndex < 0) currentIndex = 0;
+        if (currentIndex >= total) currentIndex = total - 1;
+
+        const item = imgs[currentIndex];
+        DOM.counterBadge.textContent = "CAP. " + activeCapNum + " · " + (currentIndex + 1) + " / " + total;
+        DOM.emptyState.style.display = "none";
+
+        DOM.loaderPill.classList.add("show");
+        DOM.viewerImg.onload = () => {
+          DOM.loaderPill.classList.remove("show");
+          DOM.viewerImg.classList.remove("hidden");
+        };
+        DOM.viewerImg.onerror = () => {
+          DOM.loaderPill.classList.remove("show");
+        };
+        DOM.viewerImg.src = item.url || "";
+        DOM.viewerImg.alt = item.name || ("Immagine " + (currentIndex + 1));
+        if (DOM.viewerImg.complete && DOM.viewerImg.naturalWidth > 0) {
+          DOM.loaderPill.classList.remove("show");
+          DOM.viewerImg.classList.remove("hidden");
+        }
+
+        DOM.prevBtn.disabled = currentIndex === 0;
+        DOM.nextBtn.disabled = currentIndex === total - 1;
+        preloadAdjacent(imgs, currentIndex);
+      }
+
+      function renderAll() {
+        renderHome();
+        renderChapters();
+        renderViewer();
+      }
+
+      function goPrev() {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderViewer();
+        }
+      }
+
+      function goNext() {
+        const imgs = getChapterImages(activeBookId, activeCapNum);
+        if (currentIndex < imgs.length - 1) {
+          currentIndex++;
+          renderViewer();
+        }
+      }
+
+      /* --- FULL SCREEN SMARTPHONE --- */
+      function requestMobileFullscreen() {
+        try {
+          const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+          if (!isTouch) return;
+          if (document.fullscreenElement || document.webkitFullscreenElement) return;
+          const el = document.documentElement;
+          const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (typeof reqFn === "function") {
+            const p = reqFn.call(el);
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+            if (typeof exitFn === "function") exitFn.call(document);
+          } else {
+            const el = document.documentElement;
+            const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (typeof reqFn === "function") {
+              const p = reqFn.call(el);
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
+          }
+        } catch (e) {}
+      }
+
+      /* --- GESTIONE IMMAGINI --- */
+      function showNotice(text, isErr = false) {
+        DOM.manageNotice.textContent = text;
+        DOM.manageNotice.className = "notice" + (isErr ? " err" : "");
+      }
+
+      function showQrNotice(text, isErr = false) {
+        DOM.qrNotice.textContent = text;
+        DOM.qrNotice.className = "notice" + (isErr ? " err" : "");
+      }
+
+      function populateManageSelectors() {
+        DOM.manageBookSelect.innerHTML = "";
+        BOOKS.forEach((b) => {
+          const opt = document.createElement("option");
+          opt.value = b.id;
+          opt.textContent = b.title;
+          DOM.manageBookSelect.appendChild(opt);
+        });
+        DOM.manageBookSelect.value = manageBookId;
+        populateChapterSelector();
+      }
+
+      function populateChapterSelector() {
+        const book = getBook(manageBookId);
+        if (manageCapNum < 1 || manageCapNum > book.chapters) manageCapNum = 1;
+        DOM.manageCapSelect.innerHTML = "";
+        for (let i = 1; i <= book.chapters; i++) {
+          const count = getChapterImages(book.id, i).length;
+          const opt = document.createElement("option");
+          opt.value = String(i);
+          opt.textContent = "Capitolo " + i + (count > 0 ? " (" + count + ")" : "");
+          DOM.manageCapSelect.appendChild(opt);
+        }
+        DOM.manageCapSelect.value = String(manageCapNum);
+      }
+
+      function renderManageList() {
+        const key = capKey(manageBookId, manageCapNum);
+        const imgs = getChapterImages(manageBookId, manageCapNum);
+
+        DOM.ghRepoInput.value = githubRepo || "";
+        DOM.ghPathInput.value = chapterPaths[key] || "";
+        DOM.statsCount.innerHTML = "Immagini cap.: <strong>" + imgs.length + "</strong>";
+        DOM.statsSize.innerHTML = "Peso index.html: <strong>~" + estimateKB() + " KB</strong>";
+        DOM.imgList.innerHTML = "";
+
+        if (imgs.length === 0) {
+          DOM.imgList.innerHTML = '<div style="text-align:center;font-size:11px;color:var(--text-sec);padding:16px;">Nessuna immagine in questo capitolo. Indica la cartella su GitHub e premi "Carica Immagini".</div>';
+          return;
+        }
+
+        imgs.forEach((img, idx) => {
+          const row = document.createElement("div");
+          row.className = "img-row";
+          const kbLabel = img.size ? ("~" + Math.round(img.size / 1024) + " KB su GitHub") : "Link GitHub";
+
+          row.innerHTML = `
+            <div class="img-thumb"><img src="${escapeHtml(img.url || "")}" alt="" loading="lazy" /></div>
+            <div class="img-meta">
+              <div class="img-name">${idx + 1}. ${escapeHtml(img.name || "Immagine")}</div>
+              <div class="img-size">${kbLabel}</div>
+            </div>
+          `;
+
+          const actions = document.createElement("div");
+          actions.className = "row-actions";
+
+          const upBtn = document.createElement("button");
+          upBtn.type = "button";
+          upBtn.className = "mini-btn";
+          upBtn.textContent = "↑";
+          upBtn.disabled = idx === 0;
+          upBtn.onclick = async () => {
+            [imgs[idx - 1], imgs[idx]] = [imgs[idx], imgs[idx - 1]];
+            await saveStateToDB();
+            renderAll();
+            renderManageList();
+          };
+
+          const downBtn = document.createElement("button");
+          downBtn.type = "button";
+          downBtn.className = "mini-btn";
+          downBtn.textContent = "↓";
+          downBtn.disabled = idx === imgs.length - 1;
+          downBtn.onclick = async () => {
+            [imgs[idx + 1], imgs[idx]] = [imgs[idx], imgs[idx + 1]];
+            await saveStateToDB();
+            renderAll();
+            renderManageList();
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn del";
+          delBtn.textContent = "✕";
+          delBtn.onclick = async () => {
+            imgs.splice(idx, 1);
+            await saveStateToDB();
+            populateChapterSelector();
+            renderAll();
+            renderManageList();
+            showNotice("Immagine rimossa dal capitolo.");
+          };
+
+          actions.appendChild(upBtn);
+          actions.appendChild(downBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(actions);
+          DOM.imgList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      /* --- ESPORTAZIONE INDEX.HTML LEGGERO --- */
+      function exportIndexHtml() {
+        const payload = {
+          chapters: chaptersData,
+          chapterPaths,
+          shareLink: SHARE_LINK.get(),
+          github: { repo: githubRepo }
+        };
+        const closeScriptRe = new RegExp("<" + "/script>", "gi");
+        const safeCloseScript = "<" + "\\/script>";
+        const serialized = JSON.stringify(payload).replace(closeScriptRe, safeCloseScript);
+
+        const block =
+          "/*__READER_EMBEDDED_ASSETS_START__*/\n    const EMBEDDED_ASSETS = " +
+          serialized +
+          ";\n    /*__READER_EMBEDDED_ASSETS_END__*/";
+
+        const markerRe = /\/\*__READER_EMBEDDED_ASSETS_START__\*\/[\s\S]*?\/\*__READER_EMBEDDED_ASSETS_END__\*\//;
+        const outHtml = CLEAN_HTML_SNAPSHOT.replace(markerRe, block);
+
+        const blob = new Blob([outHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showNotice("File index.html esportato (~" + estimateKB() + " KB).");
+      }
+
+      /* --- APERTURA MODALI --- */
+      function syncManageTargetFromView() {
+        if (DOM.viewerShell.classList.contains("active")) {
+          manageBookId = activeBookId;
+          manageCapNum = activeCapNum;
+        } else if (DOM.chaptersScreen.classList.contains("active")) {
+          manageBookId = activeBookId;
+          manageCapNum = 1;
+        }
+      }
+
+      function openManageOrPin() {
+        syncManageTargetFromView();
+        if (unlocked) {
+          showNotice("");
+          populateManageSelectors();
+          renderManageList();
+          DOM.manageModal.classList.add("open");
+        } else {
+          DOM.pinInput.value = "";
+          DOM.pinError.textContent = "";
+          DOM.pinModal.classList.add("open");
+          setTimeout(() => DOM.pinInput.focus(), 50);
+        }
+      }
+
+      function openQrModal() {
+        const currentLink = SHARE_LINK.get();
+        DOM.qrLinkInput.value = currentLink;
+        showQrNotice("");
+        QR_GEN.drawToCanvas(DOM.qrCanvas, currentLink);
+        DOM.qrModal.classList.add("open");
+      }
+
+      function closeQrModal() {
+        DOM.qrModal.classList.remove("open");
+      }
+
+      /* --- EVENTI --- */
+      DOM.chaptersBackBtn.addEventListener("click", () => showScreen(DOM.homeScreen));
+      DOM.backChaptersBtn.addEventListener("click", () => {
+        renderChapters();
+        showScreen(DOM.chaptersScreen);
+      });
+
+      DOM.prevBtn.addEventListener("click", goPrev);
+      DOM.nextBtn.addEventListener("click", goNext);
+      DOM.fullscreenBtn.addEventListener("click", toggleFullscreen);
+      DOM.homeFullscreenBtn.addEventListener("click", toggleFullscreen);
+      DOM.chaptersFullscreenBtn.addEventListener("click", toggleFullscreen);
+
+      DOM.manageBtn.addEventListener("click", openManageOrPin);
+      DOM.homeManageBtn.addEventListener("click", openManageOrPin);
+      DOM.chaptersManageBtn.addEventListener("click", openManageOrPin);
+
+      function checkPin() {
+        if (DOM.pinInput.value.trim() === ADMIN_PIN) {
+          unlocked = true;
+          DOM.pinModal.classList.remove("open");
+          showNotice("");
+          populateManageSelectors();
+          renderManageList();
+          DOM.manageModal.classList.add("open");
+        } else {
+          DOM.pinError.textContent = "PIN errato.";
+          DOM.pinInput.value = "";
+          DOM.pinInput.focus();
+        }
+      }
+
+      DOM.pinSubmitBtn.addEventListener("click", checkPin);
+      DOM.pinInput.addEventListener("keydown", (e) => { if (e.key === "Enter") checkPin(); });
+      DOM.closePinBtn.addEventListener("click", () => DOM.pinModal.classList.remove("open"));
+
+      DOM.manageBookSelect.addEventListener("change", () => {
+        manageBookId = DOM.manageBookSelect.value;
+        manageCapNum = 1;
+        populateChapterSelector();
+        renderManageList();
+        showNotice("");
+      });
+
+      DOM.manageCapSelect.addEventListener("change", () => {
+        manageCapNum = Number(DOM.manageCapSelect.value) || 1;
+        renderManageList();
+        showNotice("");
+      });
+
+      DOM.closeManageBtn.addEventListener("click", () => DOM.manageModal.classList.remove("open"));
+      DOM.doneManageBtn.addEventListener("click", () => DOM.manageModal.classList.remove("open"));
+      DOM.openQrBtn.addEventListener("click", openQrModal);
+      DOM.ghImportBtn.addEventListener("click", importFromGithub);
+
+      DOM.clearCapBtn.addEventListener("click", async () => {
+        const key = capKey(manageBookId, manageCapNum);
+        const imgs = getChapterImages(manageBookId, manageCapNum);
+        if (imgs.length === 0) return;
+        if (!confirm("Svuotare le immagini di " + getBook(manageBookId).title + " · Cap. " + manageCapNum + "?")) return;
+        delete chaptersData[key];
+        if (activeBookId === manageBookId && activeCapNum === manageCapNum) currentIndex = 0;
+        await saveStateToDB();
+        populateChapterSelector();
+        renderAll();
+        renderManageList();
+        showNotice("Capitolo svuotato.");
+      });
+
+      DOM.exportBtn.addEventListener("click", exportIndexHtml);
+
+      /* --- EVENTI QR CODE --- */
+      DOM.closeQrTopBtn.addEventListener("click", closeQrModal);
+      DOM.closeQrBtn.addEventListener("click", closeQrModal);
+
+      DOM.qrSaveLinkBtn.addEventListener("click", () => {
+        const saved = SHARE_LINK.set(DOM.qrLinkInput.value);
+        const ok = QR_GEN.drawToCanvas(DOM.qrCanvas, saved);
+        if (!saved) showQrNotice("Link rimosso.", true);
+        else if (ok) showQrNotice("Link salvato e QR Code generato.");
+        else showQrNotice("Link troppo lungo per il QR Code.", true);
+      });
+
+      DOM.qrLinkInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") DOM.qrSaveLinkBtn.click();
+      });
+
+      DOM.qrCopyLinkBtn.addEventListener("click", async () => {
+        const url = (DOM.qrLinkInput.value || SHARE_LINK.get()).trim();
+        if (!url) { showQrNotice("Nessun link da copiare.", true); return; }
+        try {
+          await navigator.clipboard.writeText(url);
+          showQrNotice("Link copiato negli appunti.");
+        } catch (e) {
+          DOM.qrLinkInput.select();
+          document.execCommand("copy");
+          showQrNotice("Link copiato.");
+        }
+      });
+
+      DOM.qrDownloadBtn.addEventListener("click", () => {
+        const url = (DOM.qrLinkInput.value || SHARE_LINK.get()).trim();
+        if (!url) { showQrNotice("Inserisci prima un link e premi Salva Link.", true); return; }
+        const ok = QR_GEN.drawToCanvas(DOM.qrCanvas, url);
+        if (!ok) { showQrNotice("Impossibile generare il QR Code.", true); return; }
+        const a = document.createElement("a");
+        a.href = DOM.qrCanvas.toDataURL("image/png");
+        a.download = "qr_code.png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showQrNotice("QR Code scaricato (qr_code.png).");
+      });
+
+      /* --- SWIPE E TAP FULL-SCREEN --- */
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      DOM.stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      DOM.stage.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        lastTouchTime = Date.now();
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+        const imgs = getChapterImages(activeBookId, activeCapNum);
+
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) goNext();
+          else goPrev();
+        } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && imgs.length > 0) {
+          DOM.viewerShell.classList.toggle("ui-hidden");
+        }
+      }, { passive: true });
+
+      DOM.stage.addEventListener("click", () => {
+        if (Date.now() - lastTouchTime < 450) return;
+        if (getChapterImages(activeBookId, activeCapNum).length > 0) {
+          DOM.viewerShell.classList.toggle("ui-hidden");
+        }
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (
+          !DOM.viewerShell.classList.contains("active") ||
+          DOM.pinModal.classList.contains("open") ||
+          DOM.manageModal.classList.contains("open") ||
+          DOM.qrModal.classList.contains("open")
+        ) return;
+        if (e.key === "ArrowLeft") goPrev();
+        if (e.key === "ArrowRight") goNext();
+      });
+
+      /* --- AVVIO --- */
+      (async () => {
+        const saved = await loadStateFromDB();
+        if (saved && saved.chapters && Object.keys(saved.chapters).length > 0) {
+          chaptersData = saved.chapters;
+          if (saved.chapterPaths) chapterPaths = saved.chapterPaths;
+          if (saved.github && saved.github.repo) githubRepo = saved.github.repo;
+        } else if (EMBEDDED_ASSETS && EMBEDDED_ASSETS.chapters) {
+          chaptersData = JSON.parse(JSON.stringify(EMBEDDED_ASSETS.chapters));
+          if (EMBEDDED_ASSETS.chapterPaths) chapterPaths = { ...EMBEDDED_ASSETS.chapterPaths };
+          if (EMBEDDED_ASSETS.github && EMBEDDED_ASSETS.github.repo) githubRepo = EMBEDDED_ASSETS.github.repo;
+        }
+        renderAll();
+      })();
+    })();
+  </script></body></html>
