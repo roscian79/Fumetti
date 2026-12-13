@@ -1,0 +1,531 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <title>HARMONIC</title>
+  <style>
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      touch-action: manipulation;
+    }
+
+    body {
+      background-color: #0b0d12;
+      color: #ffffff;
+      font-family: Arial, Helvetica, sans-serif;
+      min-height: 100vh;
+    }
+
+    .schermo {
+      display: none;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      min-height: 100vh;
+      padding: 16px;
+      background-color: #0b0d12;
+    }
+
+    .schermo.attivo {
+      display: block;
+    }
+
+    .titolo-app {
+      text-align: center;
+      font-size: 22px;
+      font-weight: bold;
+      letter-spacing: 2px;
+      margin-bottom: 16px;
+    }
+
+    .btn-libro {
+      display: block;
+      width: 100%;
+      height: 24vh;
+      min-height: 140px;
+      margin-bottom: 14px;
+      border: 2px solid #333b4d;
+      border-radius: 14px;
+      background-color: #161a24;
+      color: #ffffff;
+      font-size: 20px;
+      font-weight: bold;
+      text-align: left;
+      padding: 18px;
+      cursor: pointer;
+    }
+
+    .btn-libro:active {
+      background-color: #242b3b;
+    }
+
+    .btn-libro small {
+      display: block;
+      font-size: 13px;
+      font-weight: normal;
+      color: #b0b8c8;
+      margin-top: 6px;
+    }
+
+    .barra-top {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      margin-bottom: 16px;
+      padding-bottom: 10px;
+      border-bottom: 1px solid #262c3a;
+    }
+
+    .btn-indietro {
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid #3b4458;
+      background-color: #1b202c;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .titolo-sezione {
+      font-size: 16px;
+      font-weight: bold;
+      flex: 1;
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .btn-qr {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid #3b82f6;
+      background-color: #1d4ed8;
+      color: #ffffff;
+      font-size: 13px;
+      font-weight: bold;
+      cursor: pointer;
+      flex-shrink: 0;
+    }
+
+    .btn-qr:active {
+      background-color: #2563eb;
+    }
+
+    .btn-cap {
+      display: block;
+      width: 100%;
+      padding: 15px 16px;
+      margin-bottom: 10px;
+      border-radius: 10px;
+      border: 1px solid #2c3446;
+      background-color: #151923;
+      color: #ffffff;
+      font-size: 16px;
+      font-weight: bold;
+      text-align: left;
+      cursor: pointer;
+    }
+
+    .btn-cap:active {
+      background-color: #222938;
+    }
+
+    .tavola-img {
+      display: block;
+      width: 100%;
+      height: auto;
+      margin-bottom: 4px;
+      background-color: #000;
+    }
+
+    .tavola-mancante {
+      width: 100%;
+      min-height: 220px;
+      margin-bottom: 8px;
+      background-color: #151923;
+      border: 1px dashed #3b4458;
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+      padding: 16px;
+      color: #c5cde0;
+    }
+
+    .nav-sotto {
+      display: flex;
+      gap: 10px;
+      margin-top: 16px;
+      padding-bottom: 30px;
+    }
+
+    .nav-sotto button {
+      flex: 1;
+      padding: 14px;
+      border-radius: 10px;
+      border: 1px solid #3b4458;
+      background-color: #1b202c;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .nav-sotto button:disabled {
+      opacity: 0.35;
+    }
+
+    .modale-qr {
+      display: none;
+      position: fixed;
+      inset: 0;
+      background-color: rgba(0, 0, 0, 0.82);
+      z-index: 9999;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+    }
+
+    .modale-qr.attivo {
+      display: flex;
+    }
+
+    .box-qr {
+      width: 100%;
+      max-width: 340px;
+      background-color: #161a24;
+      border: 2px solid #333b4d;
+      border-radius: 14px;
+      padding: 18px;
+      text-align: center;
+    }
+
+    .box-qr h3 {
+      font-size: 17px;
+      margin-bottom: 12px;
+    }
+
+    .qr-area {
+      background-color: #ffffff;
+      padding: 12px;
+      border-radius: 10px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 224px;
+      min-height: 224px;
+      margin-bottom: 10px;
+    }
+
+    .qr-url {
+      font-size: 12px;
+      color: #b0b8c8;
+      word-break: break-all;
+      margin-bottom: 14px;
+    }
+
+    .qr-azioni {
+      display: flex;
+      gap: 8px;
+    }
+
+    .qr-azioni button {
+      flex: 1;
+      padding: 11px;
+      border-radius: 10px;
+      border: 1px solid #3b4458;
+      background-color: #1b202c;
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    .qr-azioni .btn-qr-scarica {
+      border-color: #3b82f6;
+      background-color: #1d4ed8;
+    }
+  </style>
+</head>
+<body>
+
+  <div id="schermo-home" class="schermo attivo">
+    <div class="titolo-app">HARMONIC</div>
+
+    <button id="btn-polvere" type="button" class="btn-libro">
+      1: POLVERE E CENERE
+      <small>11 capitoli • 10 tavole per capitolo</small>
+    </button>
+
+    <button id="btn-alaris" type="button" class="btn-libro">
+      2: ALARIS
+      <small>27 capitoli • 10 tavole per capitolo</small>
+    </button>
+
+    <button id="btn-boreal" type="button" class="btn-libro">
+      3: BOREAL NEXUS
+      <small>16 capitoli • 10 tavole per capitolo</small>
+    </button>
+  </div>
+
+  <div id="schermo-capitoli" class="schermo">
+    <div class="barra-top">
+      <button id="btn-home" type="button" class="btn-indietro">← Indietro</button>
+      <div id="titolo-libro" class="titolo-sezione"></div>
+    </div>
+    <div id="lista-capitoli"></div>
+  </div>
+
+  <div id="schermo-lettore" class="schermo">
+    <div class="barra-top">
+      <button id="btn-capitoli" type="button" class="btn-indietro">← Capitoli</button>
+      <div id="titolo-capitolo" class="titolo-sezione"></div>
+      <button id="btn-qr" type="button" class="btn-qr">QR</button>
+    </div>
+    <div id="contenitore-tavole"></div>
+    <div class="nav-sotto">
+      <button id="btn-prec" type="button">← Precedente</button>
+      <button id="btn-succ" type="button">Successivo →</button>
+    </div>
+  </div>
+
+  <div id="modale-qr" class="modale-qr" role="dialog" aria-modal="true" aria-labelledby="titolo-qr">
+    <div class="box-qr">
+      <h3 id="titolo-qr">QR Code</h3>
+      <div id="qr-area" class="qr-area"></div>
+      <div id="qr-url" class="qr-url"></div>
+      <div class="qr-azioni">
+        <button id="btn-qr-scarica" type="button" class="btn-qr-scarica">Scarica PNG</button>
+        <button id="btn-qr-chiudi" type="button">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    (function () {
+      const CONFIG = {
+        polvere: {
+          titoloPulsante: "1: POLVERE E CENERE",
+          cartellaMadre: "POLVERE E CENERE",
+          capitoli: 11,
+          estensione: ".jpg"
+        },
+        alaris: {
+          titoloPulsante: "2: ALARIS",
+          cartellaMadre: "ALARIS",
+          capitoli: 27,
+          estensione: ".jpg"
+        },
+        boreal: {
+          titoloPulsante: "3: BOREAL NEXUS",
+          cartellaMadre: "BOREAL NEXUS",
+          capitoli: 16,
+          estensione: ".jpg"
+        }
+      };
+
+      const TAVOLE_PER_CAPITOLO = 10;
+      let libroAttuale = null;
+      let capitoloAttuale = 1;
+
+      function dueCifre(num) {
+        return String(num).padStart(2, "0");
+      }
+
+      function costruisciPercorsoImmagine(chiaveLibro, numCap, numTavola) {
+        const dati = CONFIG[chiaveLibro];
+        const cartellaCap = "Capitolo " + dueCifre(numCap);
+        const nomeFile = dueCifre(numTavola) + dati.estensione;
+        return dati.cartellaMadre + "/" + cartellaCap + "/" + nomeFile;
+      }
+
+      function aggiornaUrl() {
+        if (!libroAttuale) return;
+        try {
+          const url = new URL(window.location.href);
+          url.searchParams.set("libro", libroAttuale);
+          url.searchParams.set("cap", String(capitoloAttuale));
+          window.history.replaceState({}, "", url.toString());
+        } catch (e) {}
+      }
+
+      function mostraSchermo(id) {
+        document.getElementById("schermo-home").classList.remove("attivo");
+        document.getElementById("schermo-capitoli").classList.remove("attivo");
+        document.getElementById("schermo-lettore").classList.remove("attivo");
+        document.getElementById(id).classList.add("attivo");
+        window.scrollTo(0, 0);
+      }
+
+      function apriLibro(chiave) {
+        libroAttuale = chiave;
+        const dati = CONFIG[chiave];
+        document.getElementById("titolo-libro").textContent = dati.titoloPulsante;
+
+        const contenitore = document.getElementById("lista-capitoli");
+        contenitore.innerHTML = "";
+
+        for (let i = 1; i <= dati.capitoli; i++) {
+          const btn = document.createElement("button");
+          btn.type = "button";
+          btn.className = "btn-cap";
+          btn.textContent = "Capitolo " + dueCifre(i);
+          btn.addEventListener("click", function () {
+            apriCapitolo(i);
+          });
+          contenitore.appendChild(btn);
+        }
+
+        mostraSchermo("schermo-capitoli");
+      }
+
+      function apriCapitolo(numCap) {
+        capitoloAttuale = numCap;
+        const dati = CONFIG[libroAttuale];
+        document.getElementById("titolo-capitolo").textContent =
+          dati.cartellaMadre + " — Capitolo " + dueCifre(numCap);
+
+        const box = document.getElementById("contenitore-tavole");
+        box.innerHTML = "";
+
+        for (let t = 1; t <= TAVOLE_PER_CAPITOLO; t++) {
+          const percorso = costruisciPercorsoImmagine(libroAttuale, numCap, t);
+
+          const img = document.createElement("img");
+          img.className = "tavola-img";
+          img.src = percorso;
+          img.alt = "Tavola " + dueCifre(t);
+          img.loading = t <= 2 ? "eager" : "lazy";
+
+          img.addEventListener("error", function () {
+            const avviso = document.createElement("div");
+            avviso.className = "tavola-mancante";
+            avviso.innerHTML =
+              "<strong>Tavola " + dueCifre(t) + " di " + TAVOLE_PER_CAPITOLO + "</strong>" +
+              "<div style='margin-top:6px; font-size:13px;'>Immagine non ancora trovata su GitHub</div>" +
+              "<small style='margin-top:8px; opacity:0.75;'>Percorso atteso: " + percorso + "</small>";
+            img.replaceWith(avviso);
+          });
+
+          box.appendChild(img);
+        }
+
+        document.getElementById("btn-prec").disabled = (numCap <= 1);
+        document.getElementById("btn-succ").disabled = (numCap >= dati.capitoli);
+
+        aggiornaUrl();
+        mostraSchermo("schermo-lettore");
+      }
+
+      function caricaLibreriaQr() {
+        return new Promise(function (resolve) {
+          if (window.QRCode && typeof window.QRCode.toCanvas === "function") {
+            resolve(true);
+            return;
+          }
+          const script = document.createElement("script");
+          script.src = "https://cdn.jsdelivr.net/npm/qrcode@1.5.4/build/qrcode.min.js";
+          script.onload = function () { resolve(true); };
+          script.onerror = function () { resolve(false); };
+          document.head.appendChild(script);
+        });
+      }
+
+      document.getElementById("btn-qr").addEventListener("click", async function () {
+        aggiornaUrl();
+        const linkCorrente = window.location.href;
+        const modale = document.getElementById("modale-qr");
+        const area = document.getElementById("qr-area");
+        const testoUrl = document.getElementById("qr-url");
+
+        testoUrl.textContent = linkCorrente;
+        area.innerHTML = "<span style='color:#111;font-size:13px;'>Generazione...</span>";
+        modale.classList.add("attivo");
+
+        const ok = await caricaLibreriaQr();
+        area.innerHTML = "";
+
+        if (ok && window.QRCode && typeof window.QRCode.toCanvas === "function") {
+          const canvas = document.createElement("canvas");
+          await window.QRCode.toCanvas(canvas, linkCorrente, {
+            width: 200,
+            margin: 1,
+            color: { dark: "#000000", light: "#ffffff" }
+          });
+          area.appendChild(canvas);
+        } else {
+          const img = document.createElement("img");
+          img.width = 200;
+          img.height = 200;
+          img.alt = "QR Code";
+          img.src = "https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=" + encodeURIComponent(linkCorrente);
+          area.appendChild(img);
+        }
+      });
+
+      document.getElementById("btn-qr-chiudi").addEventListener("click", function () {
+        document.getElementById("modale-qr").classList.remove("attivo");
+      });
+
+      document.getElementById("modale-qr").addEventListener("click", function (e) {
+        if (e.target.id === "modale-qr") {
+          e.target.classList.remove("attivo");
+        }
+      });
+
+      document.getElementById("btn-qr-scarica").addEventListener("click", function () {
+        const canvas = document.querySelector("#qr-area canvas");
+        const img = document.querySelector("#qr-area img");
+        const nomeLibro = libroAttuale ? CONFIG[libroAttuale].cartellaMadre.replace(/\s+/g, "_") : "HARMONIC";
+        const nomeFile = "QR_" + nomeLibro + "_Cap" + dueCifre(capitoloAttuale) + ".png";
+
+        if (canvas) {
+          const a = document.createElement("a");
+          a.download = nomeFile;
+          a.href = canvas.toDataURL("image/png");
+          a.click();
+        } else if (img && img.src) {
+          window.open(img.src, "_blank");
+        }
+      });
+
+      document.getElementById("btn-polvere").addEventListener("click", function () { apriLibro("polvere"); });
+      document.getElementById("btn-alaris").addEventListener("click", function () { apriLibro("alaris"); });
+      document.getElementById("btn-boreal").addEventListener("click", function () { apriLibro("boreal"); });
+
+      document.getElementById("btn-home").addEventListener("click", function () { mostraSchermo("schermo-home"); });
+      document.getElementById("btn-capitoli").addEventListener("click", function () {
+        if (libroAttuale) apriLibro(libroAttuale);
+      });
+
+      document.getElementById("btn-prec").addEventListener("click", function () {
+        if (libroAttuale && capitoloAttuale > 1) apriCapitolo(capitoloAttuale - 1);
+      });
+      document.getElementById("btn-succ").addEventListener("click", function () {
+        const dati = CONFIG[libroAttuale];
+        if (libroAttuale && capitoloAttuale < dati.capitoli) apriCapitolo(capitoloAttuale + 1);
+      });
+
+      try {
+        const params = new URLSearchParams(window.location.search);
+        const l = params.get("libro");
+        const c = parseInt(params.get("cap"), 10);
+        if (l && CONFIG[l]) {
+          apriLibro(l);
+          if (!isNaN(c) && c >= 1 && c <= CONFIG[l].capitoli) {
+            apriCapitolo(c);
+          }
+        }
+      } catch (e) {}
+    })();
+  </script>
+</body>
+</html>
