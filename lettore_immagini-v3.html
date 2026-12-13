@@ -1,0 +1,1656 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>BOREAL NEXUS — Lettore Immagini</title>
+  <style>
+    :root {
+      --bg-void: #0b0f17;
+      --bg-panel: #131924;
+      --bg-card: #1b2332;
+      --border-main: #242e40;
+      --border-strong: #374660;
+      --text-main: #f1f5f9;
+      --text-sec: #94a3b8;
+      --col-gold: #e0b354;
+      --col-blue: #4aa3df;
+      --col-green: #45b37c;
+      --col-red: #d94a4a;
+      --font-sans: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100dvh;
+      background-color: var(--bg-void);
+      color: var(--text-main);
+      font-family: var(--font-sans);
+      overflow: hidden;
+      user-select: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: none;
+      border: none;
+      padding: 0;
+      cursor: pointer;
+    }
+
+    button:disabled {
+      opacity: 0.35;
+      cursor: not-allowed;
+    }
+
+    /* GESTIONE SCHERMATE */
+    .screen {
+      display: none;
+      width: 100%;
+      height: 100dvh;
+      position: relative;
+    }
+
+    .screen.active {
+      display: flex;
+      flex-direction: column;
+    }
+
+    /* MENU PRINCIPALE (HOME) */
+    #homeScreen {
+      background: radial-gradient(circle at 50% 20%, #162033 0%, var(--bg-void) 75%);
+      align-items: center;
+      justify-content: space-between;
+      padding: max(14px, env(safe-area-inset-top)) 16px max(20px, env(safe-area-inset-bottom));
+    }
+
+    .home-top {
+      width: 100%;
+      max-width: 480px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .home-center {
+      width: 100%;
+      max-width: 420px;
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 24px;
+      text-align: center;
+    }
+
+    .home-title {
+      margin: 0;
+      font-size: 24px;
+      font-weight: 900;
+      letter-spacing: 0.16em;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+
+    .home-sub {
+      margin: 6px 0 0;
+      font-size: 10px;
+      font-weight: 800;
+      letter-spacing: 0.14em;
+      color: var(--col-gold);
+      text-transform: uppercase;
+    }
+
+    .menu-actions {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .main-menu-btn {
+      width: 100%;
+      min-height: 56px;
+      padding: 12px 16px;
+      border-radius: 10px;
+      background: var(--col-gold);
+      border: 1.5px solid var(--col-gold);
+      color: var(--bg-void);
+      font-size: 14px;
+      font-weight: 900;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 3px;
+      box-shadow: 0 6px 20px rgba(224, 179, 84, 0.22);
+      transition: transform 0.12s ease, background-color 0.15s ease;
+    }
+
+    .main-menu-btn:active {
+      transform: scale(0.97);
+    }
+
+    .main-menu-btn-sub {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      opacity: 0.85;
+    }
+
+    .home-footer {
+      font-size: 9px;
+      font-weight: 800;
+      letter-spacing: 0.1em;
+      color: var(--text-sec);
+      text-transform: uppercase;
+    }
+
+    /* SCHERMATA LETTORE FULL SCREEN */
+    .viewer-shell {
+      position: relative;
+      width: 100%;
+      height: 100dvh;
+      background: #05070b;
+    }
+
+    .stage {
+      position: relative;
+      flex: 1;
+      width: 100%;
+      height: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+
+    .stage img {
+      width: 100%;
+      height: 100%;
+      object-fit: contain;
+      object-position: center;
+      display: block;
+    }
+
+    .stage img.hidden {
+      display: none;
+    }
+
+    .empty-state {
+      text-align: center;
+      padding: 24px;
+      color: var(--text-sec);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 12px;
+      max-width: 320px;
+    }
+
+    .empty-state svg {
+      width: 56px;
+      height: 56px;
+      stroke: var(--col-gold);
+      fill: none;
+      stroke-width: 1.5;
+    }
+
+    .empty-title {
+      font-size: 13px;
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      color: var(--text-main);
+      text-transform: uppercase;
+    }
+
+    .empty-sub {
+      font-size: 11px;
+      line-height: 1.45;
+    }
+
+    /* BARRE SOVRAPPOSTE (NASCONDIBILI CON UN TOCCO) */
+    .top-bar, .bottom-bar {
+      position: absolute;
+      left: 0;
+      right: 0;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 10px 12px;
+      background: linear-gradient(to bottom, rgba(11, 15, 23, 0.9), rgba(11, 15, 23, 0));
+      transition: opacity 0.2s ease, transform 0.2s ease;
+    }
+
+    .top-bar {
+      top: 0;
+      padding-top: max(10px, env(safe-area-inset-top));
+    }
+
+    .bottom-bar {
+      bottom: 0;
+      padding-bottom: max(12px, env(safe-area-inset-bottom));
+      background: linear-gradient(to top, rgba(11, 15, 23, 0.92), rgba(11, 15, 23, 0));
+      gap: 10px;
+    }
+
+    .viewer-shell.ui-hidden .top-bar {
+      opacity: 0;
+      transform: translateY(-100%);
+      pointer-events: none;
+    }
+
+    .viewer-shell.ui-hidden .bottom-bar {
+      opacity: 0;
+      transform: translateY(100%);
+      pointer-events: none;
+    }
+
+    .badge {
+      background: rgba(19, 25, 36, 0.85);
+      border: 1px solid var(--border-strong);
+      border-radius: 6px;
+      padding: 6px 10px;
+      font-size: 11px;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      color: var(--col-gold);
+    }
+
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .icon-btn {
+      height: 32px;
+      min-width: 32px;
+      padding: 0 9px;
+      border-radius: 6px;
+      background: rgba(19, 25, 36, 0.85);
+      border: 1px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 5px;
+    }
+
+    .icon-btn:active {
+      transform: scale(0.95);
+    }
+
+    .nav-btn {
+      flex: 1;
+      height: 44px;
+      border-radius: 8px;
+      background: rgba(27, 35, 50, 0.9);
+      border: 1.5px solid var(--border-strong);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .nav-btn:active:not(:disabled) {
+      transform: scale(0.97);
+      border-color: var(--col-gold);
+      color: var(--col-gold);
+    }
+
+    /* MODALI */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(7, 10, 15, 0.88);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 12px;
+      z-index: 50;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-box {
+      width: 100%;
+      max-width: 440px;
+      max-height: 90dvh;
+      background: var(--bg-panel);
+      border: 1px solid var(--border-strong);
+      border-radius: 10px;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .modal-head {
+      padding: 12px 14px;
+      border-bottom: 1px solid var(--border-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .modal-title {
+      margin: 0;
+      font-size: 13px;
+      font-weight: 900;
+      letter-spacing: 0.08em;
+      color: var(--col-gold);
+      text-transform: uppercase;
+    }
+
+    .modal-body {
+      padding: 12px 14px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+
+    .modal-foot {
+      padding: 10px 14px;
+      border-top: 1px solid var(--border-main);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+    }
+
+    .btn {
+      height: 36px;
+      padding: 0 12px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 10px;
+      font-weight: 900;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      text-align: center;
+    }
+
+    .btn:active:not(:disabled) {
+      transform: scale(0.97);
+    }
+
+    .btn-gold {
+      background: var(--col-gold);
+      border-color: var(--col-gold);
+      color: var(--bg-void);
+    }
+
+    .btn-blue {
+      background: var(--col-blue);
+      border-color: var(--col-blue);
+      color: var(--bg-void);
+    }
+
+    .btn-green {
+      background: var(--col-green);
+      border-color: var(--col-green);
+      color: var(--bg-void);
+    }
+
+    .btn-red {
+      background: rgba(217, 74, 74, 0.16);
+      border-color: var(--col-red);
+      color: #fca5a5;
+    }
+
+    .btn-outline-gold {
+      background: var(--bg-void);
+      border-color: var(--col-gold);
+      color: var(--col-gold);
+    }
+
+    .toolbar-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+    }
+
+    .info-bar {
+      background: var(--bg-void);
+      border: 1px solid var(--border-main);
+      border-radius: 6px;
+      padding: 8px 10px;
+      font-size: 10px;
+      font-weight: 700;
+      color: var(--text-sec);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    .info-bar strong {
+      color: var(--col-blue);
+    }
+
+    .img-list {
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .img-row {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      padding: 6px 8px;
+      background: var(--bg-void);
+      border: 1px solid var(--border-main);
+      border-radius: 7px;
+    }
+
+    .img-thumb {
+      width: 40px;
+      height: 40px;
+      border-radius: 5px;
+      overflow: hidden;
+      background: #000;
+      border: 1px solid var(--border-strong);
+      flex-shrink: 0;
+    }
+
+    .img-thumb img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+    }
+
+    .img-meta {
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    .img-name {
+      font-size: 11px;
+      font-weight: 800;
+      color: var(--text-main);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .img-size {
+      font-size: 9px;
+      font-weight: 700;
+      color: var(--text-sec);
+    }
+
+    .row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+    }
+
+    .mini-btn {
+      width: 28px;
+      height: 28px;
+      border-radius: 5px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11px;
+      font-weight: 900;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .mini-btn.del {
+      border-color: var(--col-red);
+      color: #fca5a5;
+      background: rgba(217, 74, 74, 0.14);
+    }
+
+    .pin-input {
+      width: 100%;
+      height: 42px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-size: 20px;
+      font-weight: 800;
+      letter-spacing: 0.35em;
+      text-align: center;
+      outline: none;
+    }
+
+    .pin-input:focus {
+      border-color: var(--col-blue);
+    }
+
+    /* STILI MODALE QR CODE */
+    .qr-hint {
+      margin: 0;
+      font-size: 10px;
+      font-weight: 600;
+      line-height: 1.4;
+      color: var(--text-sec);
+      text-align: center;
+    }
+
+    .qr-input {
+      width: 100%;
+      height: 38px;
+      padding: 0 10px;
+      border-radius: 6px;
+      border: 1px solid var(--border-strong);
+      background: var(--bg-void);
+      color: var(--text-main);
+      font-family: inherit;
+      font-size: 12px;
+      font-weight: 600;
+      outline: none;
+      user-select: text;
+    }
+
+    .qr-input:focus {
+      border-color: var(--col-blue);
+    }
+
+    .qr-canvas-wrap {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      padding: 12px;
+      border-radius: 8px;
+      border: 1px solid var(--border-main);
+      background: var(--bg-void);
+    }
+
+    #qrCanvas {
+      width: 220px;
+      height: 220px;
+      border-radius: 8px;
+      background: #ffffff;
+      display: block;
+    }
+
+    .qr-actions {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      width: 100%;
+    }
+
+    .qr-actions .full {
+      grid-column: 1 / -1;
+    }
+
+    .notice {
+      font-size: 10px;
+      font-weight: 800;
+      color: var(--col-green);
+      min-height: 14px;
+      text-align: center;
+    }
+
+    .notice.err {
+      color: var(--col-red);
+    }
+
+    .hidden-input {
+      display: none;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- MENU PRINCIPALE -->
+  <section id="homeScreen" class="screen active" aria-label="Menu Principale">
+    <div class="home-top">
+      <div class="badge">MENU PRINCIPALE</div>
+      <div class="top-actions">
+        <button id="homeFullscreenBtn" class="icon-btn" type="button" title="Schermo intero">⛶</button>
+        <button id="homeManageBtn" class="icon-btn" type="button" title="Gestione Immagini">⚙ GESTIONE</button>
+      </div>
+    </div>
+
+    <div class="home-center">
+      <div>
+        <h1 class="home-title">HARMONIC</h1>
+        <p class="home-sub">LETTORE IMMAGINI</p>
+      </div>
+
+      <div class="menu-actions">
+        <button id="borealNexusBtn" class="main-menu-btn" type="button">
+          <span>BOREAL NEXUS</span>
+          <span id="borealNexusSub" class="main-menu-btn-sub">0 IMMAGINI</span>
+        </button>
+      </div>
+    </div>
+
+    <div class="home-footer">FULL SCREEN · SMARTPHONE</div>
+  </section>
+
+  <!-- LETTORE FULL SCREEN -->
+  <main id="viewerShell" class="screen viewer-shell" aria-label="Lettore Immagini">
+    <header class="top-bar">
+      <div class="top-actions">
+        <button id="backHomeBtn" class="icon-btn" type="button" title="Torna al Menu">← MENU</button>
+        <div id="counterBadge" class="badge">0 / 0</div>
+      </div>
+      <div class="top-actions">
+        <button id="fullscreenBtn" class="icon-btn" type="button" title="Schermo intero">⛶</button>
+        <button id="manageBtn" class="icon-btn" type="button" title="Gestione Immagini">⚙</button>
+      </div>
+    </header>
+
+    <section id="stage" class="stage" aria-label="Area Immagine">
+      <img id="viewerImg" class="hidden" alt="Immagine" />
+      <div id="emptyState" class="empty-state">
+        <svg viewBox="0 0 64 64">
+          <rect x="8" y="14" width="48" height="36" rx="4" />
+          <circle cx="24" cy="28" r="4" />
+          <path d="M12 44l14-12 10 8 8-6 8 10" />
+        </svg>
+        <div class="empty-title">Nessuna immagine caricata</div>
+        <div class="empty-sub">Tocca <strong>⚙</strong> in alto a destra per aggiungere le tue immagini, generare il <strong>QR Code</strong> ed esportare <strong>index.html</strong>.</div>
+      </div>
+    </section>
+
+    <footer class="bottom-bar">
+      <button id="prevBtn" class="nav-btn" type="button">← Indietro</button>
+      <button id="nextBtn" class="nav-btn" type="button">Avanti →</button>
+    </footer>
+  </main>
+
+  <!-- MODALE PIN -->
+  <div id="pinModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:320px;">
+      <div class="modal-head">
+        <h2 class="modal-title">Accesso Gestione</h2>
+        <button class="btn" id="closePinBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <input id="pinInput" class="pin-input" type="password" inputmode="numeric" maxlength="6" placeholder="••••••" autocomplete="off" />
+        <div id="pinError" class="notice err"></div>
+        <button id="pinSubmitBtn" class="btn btn-gold" type="button">Sblocca</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE GESTIONE IMMAGINI -->
+  <div id="manageModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box">
+      <div class="modal-head">
+        <h2 class="modal-title">Gestione Immagini</h2>
+        <button class="btn" id="closeManageBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <div class="toolbar-grid">
+          <button id="addImgBtn" class="btn btn-blue" type="button">+ Carica Immagini</button>
+          <button id="openQrBtn" class="btn btn-green" type="button">Link e QR Code</button>
+          <button id="exportBtn" class="btn btn-gold" type="button">Esporta index.html</button>
+          <button id="clearAllBtn" class="btn btn-red" type="button">Svuota Tutto</button>
+        </div>
+        <input id="fileInput" class="hidden-input" type="file" accept="image/png,image/jpeg,image/webp,image/gif" multiple />
+
+        <div class="info-bar">
+          <span id="statsCount">Immagini: <strong>0</strong></span>
+          <span id="statsSize">Peso stimato: <strong>0.00 MB</strong></span>
+        </div>
+
+        <div id="manageNotice" class="notice"></div>
+        <div id="imgList" class="img-list"></div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:9px;color:var(--text-sec);font-weight:700;">TOCCA L'IMMAGINE PER FULL SCREEN</span>
+        <button id="doneManageBtn" class="btn btn-blue" type="button" style="height:30px;">Applica</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODALE LINK E QR CODE -->
+  <div id="qrModal" class="modal-backdrop" role="dialog" aria-modal="true">
+    <div class="modal-box" style="max-width:380px;">
+      <div class="modal-head">
+        <h2 class="modal-title">Link e QR Code</h2>
+        <button class="btn" id="closeQrTopBtn" type="button" style="height:28px;">Chiudi</button>
+      </div>
+      <div class="modal-body">
+        <p class="qr-hint">Incolla il link pubblico di GitHub Pages per salvarlo e generare il QR Code scansionabile offline.</p>
+        <input id="qrLinkInput" class="qr-input" type="url" autocomplete="off" placeholder="https://tuonome.github.io/..." />
+        <div class="qr-canvas-wrap">
+          <canvas id="qrCanvas" width="220" height="220"></canvas>
+          <div id="qrNotice" class="notice"></div>
+        </div>
+        <div class="qr-actions">
+          <button id="qrSaveLinkBtn" class="btn btn-gold" type="button">Salva Link</button>
+          <button id="qrCopyLinkBtn" class="btn btn-blue" type="button">Copia Link</button>
+          <button id="qrDownloadBtn" class="btn btn-outline-gold full" type="button">Scarica QR Code (PNG)</button>
+        </div>
+      </div>
+      <div class="modal-foot">
+        <span style="font-size:9px;color:var(--text-sec);font-weight:700;">QR OFFLINE · BOREAL NEXUS</span>
+        <button id="closeQrBtn" class="btn btn-blue" type="button" style="height:30px;">Chiudi</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    const CLEAN_HTML_SNAPSHOT = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+    /*__READER_EMBEDDED_ASSETS_START__*/
+    const EMBEDDED_ASSETS = { images: [], shareLink: "" };
+    /*__READER_EMBEDDED_ASSETS_END__*/
+
+    (() => {
+      "use strict";
+
+      const ADMIN_PIN = "090512";
+      const DB_NAME = "simple_image_reader_db_v1";
+      const STORE_NAME = "gallery";
+      const SHARE_LINK_KEY = "simple_reader_share_link_v1";
+
+      let images = [];
+      let currentIndex = 0;
+      let unlocked = false;
+      let lastTouchTime = 0;
+
+      const DOM = {
+        homeScreen: document.getElementById("homeScreen"),
+        homeFullscreenBtn: document.getElementById("homeFullscreenBtn"),
+        homeManageBtn: document.getElementById("homeManageBtn"),
+        borealNexusBtn: document.getElementById("borealNexusBtn"),
+        borealNexusSub: document.getElementById("borealNexusSub"),
+        viewerShell: document.getElementById("viewerShell"),
+        backHomeBtn: document.getElementById("backHomeBtn"),
+        stage: document.getElementById("stage"),
+        viewerImg: document.getElementById("viewerImg"),
+        emptyState: document.getElementById("emptyState"),
+        counterBadge: document.getElementById("counterBadge"),
+        fullscreenBtn: document.getElementById("fullscreenBtn"),
+        manageBtn: document.getElementById("manageBtn"),
+        prevBtn: document.getElementById("prevBtn"),
+        nextBtn: document.getElementById("nextBtn"),
+        pinModal: document.getElementById("pinModal"),
+        pinInput: document.getElementById("pinInput"),
+        pinError: document.getElementById("pinError"),
+        pinSubmitBtn: document.getElementById("pinSubmitBtn"),
+        closePinBtn: document.getElementById("closePinBtn"),
+        manageModal: document.getElementById("manageModal"),
+        closeManageBtn: document.getElementById("closeManageBtn"),
+        doneManageBtn: document.getElementById("doneManageBtn"),
+        addImgBtn: document.getElementById("addImgBtn"),
+        openQrBtn: document.getElementById("openQrBtn"),
+        clearAllBtn: document.getElementById("clearAllBtn"),
+        exportBtn: document.getElementById("exportBtn"),
+        fileInput: document.getElementById("fileInput"),
+        statsCount: document.getElementById("statsCount"),
+        statsSize: document.getElementById("statsSize"),
+        manageNotice: document.getElementById("manageNotice"),
+        imgList: document.getElementById("imgList"),
+        qrModal: document.getElementById("qrModal"),
+        closeQrTopBtn: document.getElementById("closeQrTopBtn"),
+        closeQrBtn: document.getElementById("closeQrBtn"),
+        qrLinkInput: document.getElementById("qrLinkInput"),
+        qrCanvas: document.getElementById("qrCanvas"),
+        qrNotice: document.getElementById("qrNotice"),
+        qrSaveLinkBtn: document.getElementById("qrSaveLinkBtn"),
+        qrCopyLinkBtn: document.getElementById("qrCopyLinkBtn"),
+        qrDownloadBtn: document.getElementById("qrDownloadBtn")
+      };
+
+      /* --- NAVIGAZIONE SCHERMATE --- */
+      function showScreen(screenEl) {
+        DOM.homeScreen.classList.remove("active");
+        DOM.viewerShell.classList.remove("active");
+        if (screenEl) screenEl.classList.add("active");
+      }
+
+      /* --- GESTIONE LINK SALVATO --- */
+      const SHARE_LINK = (() => {
+        let mem = "";
+        return {
+          get() {
+            try {
+              const saved = window.localStorage.getItem(SHARE_LINK_KEY);
+              if (saved && saved.trim()) return saved.trim();
+            } catch (e) {}
+            if (mem && mem.trim()) return mem.trim();
+            if (EMBEDDED_ASSETS && EMBEDDED_ASSETS.shareLink && EMBEDDED_ASSETS.shareLink.trim()) {
+              return EMBEDDED_ASSETS.shareLink.trim();
+            }
+            return "";
+          },
+          set(url) {
+            const clean = String(url || "").trim();
+            mem = clean;
+            try {
+              window.localStorage.setItem(SHARE_LINK_KEY, clean);
+            } catch (e) {}
+            return clean;
+          }
+        };
+      })();
+
+      /* --- ENCODER QR CODE 100% OFFLINE (Byte Mode, ECC Level L, Versioni 1-10) --- */
+      const QR_GEN = (() => {
+        const EXP = new Uint8Array(512);
+        const LOG = new Uint8Array(256);
+        let x = 1;
+        for (let i = 0; i < 255; i++) {
+          EXP[i] = x;
+          LOG[x] = i;
+          x = (x << 1) ^ (x >= 128 ? 0x11d : 0);
+        }
+        for (let i = 255; i < 512; i++) EXP[i] = EXP[i - 255];
+
+        function gfMul(a, b) {
+          return (a === 0 || b === 0) ? 0 : EXP[LOG[a] + LOG[b]];
+        }
+
+        function rsGenPoly(ecLen) {
+          let poly = [1];
+          for (let i = 0; i < ecLen; i++) {
+            const next = new Array(poly.length + 1).fill(0);
+            for (let j = 0; j < poly.length; j++) {
+              next[j] ^= poly[j];
+              next[j + 1] ^= gfMul(poly[j], EXP[i]);
+            }
+            poly = next;
+          }
+          return poly;
+        }
+
+        function rsCompute(data, ecLen) {
+          const gen = rsGenPoly(ecLen);
+          const rem = new Uint8Array(ecLen);
+          for (let i = 0; i < data.length; i++) {
+            const factor = data[i] ^ rem[0];
+            for (let j = 0; j < ecLen - 1; j++) rem[j] = rem[j + 1];
+            rem[ecLen - 1] = 0;
+            if (factor !== 0) {
+              for (let j = 0; j < ecLen; j++) {
+                rem[j] ^= gfMul(gen[j + 1], factor);
+              }
+            }
+          }
+          return Array.from(rem);
+        }
+
+        const SPECS = [
+          null,
+          [1,  19,  7, [[1, 19]], []],
+          [2,  34, 10, [[1, 34]], [6, 18]],
+          [3,  55, 15, [[1, 55]], [6, 22]],
+          [4,  80, 20, [[1, 80]], [6, 26]],
+          [5, 108, 26, [[1, 108]], [6, 30]],
+          [6, 136, 18, [[2, 68]], [6, 34]],
+          [7, 156, 20, [[2, 78]], [6, 22, 38]],
+          [8, 194, 24, [[2, 97]], [6, 24, 42]],
+          [9, 232, 30, [[2, 116]], [6, 26, 46]],
+          [10, 274, 18, [[2, 68], [2, 69]], [6, 28, 50]]
+        ];
+
+        function toUtf8Bytes(str) {
+          const out = [];
+          for (let i = 0; i < str.length; i++) {
+            const c = str.charCodeAt(i);
+            if (c < 0x80) {
+              out.push(c);
+            } else if (c < 0x800) {
+              out.push(0xc0 | (c >> 6), 0x80 | (c & 0x3f));
+            } else {
+              out.push(0xe0 | (c >> 12), 0x80 | ((c >> 6) & 0x3f), 0x80 | (c & 0x3f));
+            }
+          }
+          return out;
+        }
+
+        function formatBits(mask) {
+          const data = (1 << 3) | mask;
+          let rem = data << 10;
+          for (let i = 14; i >= 10; i--) {
+            if ((rem >> i) & 1) rem ^= (0x537 << (i - 10));
+          }
+          return ((data << 10) | rem) ^ 0x5412;
+        }
+
+        function versionBits(ver) {
+          let rem = ver << 12;
+          for (let i = 17; i >= 12; i--) {
+            if ((rem >> i) & 1) rem ^= (0x1f25 << (i - 12));
+          }
+          return (ver << 12) | rem;
+        }
+
+        function buildMatrix(text) {
+          const bytes = toUtf8Bytes(text);
+          let spec = null;
+          for (let v = 1; v < SPECS.length; v++) {
+            const countBits = v >= 10 ? 16 : 8;
+            const maxBytes = SPECS[v][1] - Math.ceil((4 + countBits) / 8);
+            if (bytes.length <= maxBytes) {
+              spec = SPECS[v];
+              break;
+            }
+          }
+          if (!spec) return null;
+
+          const [ver, totalData, ecPerBlock, blocksDef, alignCenters] = spec;
+          const size = ver * 4 + 17;
+          const bits = [];
+          const pushBits = (val, len) => {
+            for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1);
+          };
+
+          pushBits(4, 4);
+          pushBits(bytes.length, ver >= 10 ? 16 : 8);
+          bytes.forEach((b) => pushBits(b, 8));
+
+          const maxBits = totalData * 8;
+          const term = Math.min(4, maxBits - bits.length);
+          pushBits(0, term);
+          while (bits.length % 8 !== 0) bits.push(0);
+
+          let padToggle = true;
+          while (bits.length < maxBits) {
+            pushBits(padToggle ? 0xec : 0x11, 8);
+            padToggle = !padToggle;
+          }
+
+          const dataBytes = [];
+          for (let i = 0; i < bits.length; i += 8) {
+            let b = 0;
+            for (let j = 0; j < 8; j++) b = (b << 1) | bits[i + j];
+            dataBytes.push(b);
+          }
+
+          const dataBlocks = [];
+          const ecBlocks = [];
+          let offset = 0;
+          blocksDef.forEach(([cnt, dLen]) => {
+            for (let i = 0; i < cnt; i++) {
+              const blk = dataBytes.slice(offset, offset + dLen);
+              offset += dLen;
+              dataBlocks.push(blk);
+              ecBlocks.push(rsCompute(blk, ecPerBlock));
+            }
+          });
+
+          const finalBytes = [];
+          const maxDataLen = Math.max(...dataBlocks.map((b) => b.length));
+          for (let i = 0; i < maxDataLen; i++) {
+            dataBlocks.forEach((b) => { if (i < b.length) finalBytes.push(b[i]); });
+          }
+          for (let i = 0; i < ecPerBlock; i++) {
+            ecBlocks.forEach((b) => { if (i < b.length) finalBytes.push(b[i]); });
+          }
+
+          const mat = Array.from({ length: size }, () => new Int8Array(size));
+          const isFunc = Array.from({ length: size }, () => new Uint8Array(size));
+          const setFunc = (r, c, val) => {
+            if (r < 0 || c < 0 || r >= size || c >= size) return;
+            mat[r][c] = val ? 1 : 0;
+            isFunc[r][c] = 1;
+          };
+
+          const drawFinder = (r0, c0) => {
+            for (let dr = -1; dr <= 7; dr++) {
+              for (let dc = -1; dc <= 7; dc++) {
+                const r = r0 + dr;
+                const c = c0 + dc;
+                if (r < 0 || c < 0 || r >= size || c >= size) continue;
+                const inBox = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+                const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+                const center = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+                setFunc(r, c, inBox && (border || center) ? 1 : 0);
+              }
+            }
+          };
+
+          drawFinder(0, 0);
+          drawFinder(0, size - 7);
+          drawFinder(size - 7, 0);
+
+          for (let i = 8; i < size - 8; i++) {
+            setFunc(6, i, i % 2 === 0 ? 1 : 0);
+            setFunc(i, 6, i % 2 === 0 ? 1 : 0);
+          }
+
+          for (let i = 0; i < alignCenters.length; i++) {
+            for (let j = 0; j < alignCenters.length; j++) {
+              const r0 = alignCenters[i];
+              const c0 = alignCenters[j];
+              if (isFunc[r0][c0]) continue;
+              for (let dr = -2; dr <= 2; dr++) {
+                for (let dc = -2; dc <= 2; dc++) {
+                  const v = Math.max(Math.abs(dr), Math.abs(dc)) !== 1 ? 1 : 0;
+                  setFunc(r0 + dr, c0 + dc, v);
+                }
+              }
+            }
+          }
+
+          for (let i = 0; i < 9; i++) {
+            if (!isFunc[8][i]) setFunc(8, i, 0);
+            if (!isFunc[i][8]) setFunc(i, 8, 0);
+          }
+          for (let i = 0; i < 8; i++) {
+            setFunc(8, size - 1 - i, 0);
+            setFunc(size - 1 - i, 8, 0);
+          }
+          setFunc(size - 8, 8, 1);
+
+          if (ver >= 7) {
+            const vb = versionBits(ver);
+            for (let i = 0; i < 18; i++) {
+              const bit = (vb >> i) & 1;
+              const r = Math.floor(i / 3);
+              const c = size - 11 + (i % 3);
+              setFunc(r, c, bit);
+              setFunc(c, r, bit);
+            }
+          }
+
+          const streamBits = [];
+          finalBytes.forEach((b) => {
+            for (let i = 7; i >= 0; i--) streamBits.push((b >> i) & 1);
+          });
+
+          let bi = 0;
+          let up = true;
+          for (let col = size - 1; col >= 1; col -= 2) {
+            if (col === 6) col = 5;
+            for (let step = 0; step < size; step++) {
+              const r = up ? size - 1 - step : step;
+              for (let dx = 0; dx < 2; dx++) {
+                const c = col - dx;
+                if (!isFunc[r][c]) {
+                  const bit = bi < streamBits.length ? streamBits[bi++] : 0;
+                  mat[r][c] = bit ^ ((r + c) % 2 === 0 ? 1 : 0);
+                }
+              }
+            }
+            up = !up;
+          }
+
+          const fb = formatBits(0);
+          for (let i = 0; i <= 5; i++) mat[8][i] = (fb >> (14 - i)) & 1;
+          mat[8][7] = (fb >> 8) & 1;
+          mat[8][8] = (fb >> 7) & 1;
+          mat[7][8] = (fb >> 6) & 1;
+          for (let i = 9; i < 15; i++) mat[14 - i][8] = (fb >> (14 - i)) & 1;
+          for (let i = 0; i < 8; i++) mat[8][size - 1 - i] = (fb >> i) & 1;
+          for (let i = 8; i < 15; i++) mat[size - 15 + i][8] = (fb >> i) & 1;
+
+          return mat;
+        }
+
+        function drawToCanvas(canvas, text) {
+          if (!canvas) return false;
+          try {
+            const ctx = canvas.getContext("2d");
+            const w = canvas.width;
+            const h = canvas.height;
+            ctx.fillStyle = "#ffffff";
+            ctx.fillRect(0, 0, w, h);
+
+            if (!text || !text.trim()) {
+              ctx.fillStyle = "#64748b";
+              ctx.font = "bold 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText("INSERISCI UN LINK", w / 2, h / 2 - 8);
+              ctx.fillText("E PREMI SALVA LINK", w / 2, h / 2 + 10);
+              return false;
+            }
+
+            const mat = buildMatrix(text.trim());
+            if (!mat) {
+              ctx.fillStyle = "#d94a4a";
+              ctx.font = "bold 11px sans-serif";
+              ctx.textAlign = "center";
+              ctx.textBaseline = "middle";
+              ctx.fillText("LINK TROPPO LUNGO", w / 2, h / 2);
+              return false;
+            }
+
+            const n = mat.length;
+            const quiet = 4;
+            const total = n + quiet * 2;
+            const cell = Math.floor(Math.min(w, h) / total);
+            const offset = Math.floor((w - cell * n) / 2);
+            ctx.fillStyle = "#0b0f17";
+
+            for (let r = 0; r < n; r++) {
+              for (let c = 0; c < n; c++) {
+                if (mat[r][c]) {
+                  ctx.fillRect(offset + c * cell, offset + r * cell, cell, cell);
+                }
+              }
+            }
+            return true;
+          } catch (e) {
+            return false;
+          }
+        }
+
+        return { drawToCanvas };
+      })();
+
+      /* --- INDEXEDDB PER SALVATAGGIO IN LAVORAZIONE --- */
+      let dbPromise = null;
+      function openDB() {
+        if (dbPromise) return dbPromise;
+        dbPromise = new Promise((resolve) => {
+          try {
+            if (!window.indexedDB) return resolve(null);
+            const req = window.indexedDB.open(DB_NAME, 1);
+            req.onupgradeneeded = () => {
+              const db = req.result;
+              if (!db.objectStoreNames.contains(STORE_NAME)) {
+                db.createObjectStore(STORE_NAME);
+              }
+            };
+            req.onsuccess = () => resolve(req.result);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+        return dbPromise;
+      }
+
+      async function loadStateFromDB() {
+        const db = await openDB();
+        if (!db) return null;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, "readonly");
+            const req = tx.objectStore(STORE_NAME).get("state");
+            req.onsuccess = () => resolve(req.result || null);
+            req.onerror = () => resolve(null);
+          } catch (e) {
+            resolve(null);
+          }
+        });
+      }
+
+      async function saveStateToDB() {
+        const db = await openDB();
+        if (!db) return;
+        return new Promise((resolve) => {
+          try {
+            const tx = db.transaction(STORE_NAME, "readwrite");
+            tx.objectStore(STORE_NAME).put({ images }, "state");
+            tx.oncomplete = () => resolve();
+            tx.onerror = () => resolve();
+          } catch (e) {
+            resolve();
+          }
+        });
+      }
+
+      function fileToDataUrl(file) {
+        return new Promise((resolve, reject) => {
+          const reader = new FileReader();
+          reader.onload = () => resolve(reader.result);
+          reader.onerror = reject;
+          reader.readAsDataURL(file);
+        });
+      }
+
+      function estimateMB() {
+        let bytes = CLEAN_HTML_SNAPSHOT.length;
+        for (const img of images) {
+          bytes += (img.dataUrl ? img.dataUrl.length : 0) + (img.name ? img.name.length : 0) + 40;
+        }
+        return (bytes / (1024 * 1024)).toFixed(2);
+      }
+
+      /* --- RENDER HOME & LETTORE --- */
+      function renderHome() {
+        const count = images.length;
+        DOM.borealNexusSub.textContent = count === 1 ? "1 IMMAGINE" : (count + " IMMAGINI");
+      }
+
+      function renderViewer() {
+        renderHome();
+        const total = images.length;
+        if (total === 0) {
+          currentIndex = 0;
+          DOM.counterBadge.textContent = "0 / 0";
+          DOM.viewerImg.classList.add("hidden");
+          DOM.viewerImg.removeAttribute("src");
+          DOM.emptyState.style.display = "flex";
+          DOM.prevBtn.disabled = true;
+          DOM.nextBtn.disabled = true;
+          return;
+        }
+
+        if (currentIndex < 0) currentIndex = 0;
+        if (currentIndex >= total) currentIndex = total - 1;
+
+        const item = images[currentIndex];
+        DOM.counterBadge.textContent = (currentIndex + 1) + " / " + total;
+        DOM.viewerImg.src = item.dataUrl;
+        DOM.viewerImg.alt = item.name || ("Immagine " + (currentIndex + 1));
+        DOM.viewerImg.classList.remove("hidden");
+        DOM.emptyState.style.display = "none";
+
+        DOM.prevBtn.disabled = currentIndex === 0;
+        DOM.nextBtn.disabled = currentIndex === total - 1;
+      }
+
+      function goPrev() {
+        if (currentIndex > 0) {
+          currentIndex--;
+          renderViewer();
+        }
+      }
+
+      function goNext() {
+        if (currentIndex < images.length - 1) {
+          currentIndex++;
+          renderViewer();
+        }
+      }
+
+      /* --- FULL SCREEN SMARTPHONE --- */
+      function requestMobileFullscreen() {
+        try {
+          const isTouch = ("ontouchstart" in window) || (navigator.maxTouchPoints > 0);
+          if (!isTouch) return;
+          if (document.fullscreenElement || document.webkitFullscreenElement) return;
+          const el = document.documentElement;
+          const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
+          if (typeof reqFn === "function") {
+            const p = reqFn.call(el);
+            if (p && typeof p.catch === "function") p.catch(() => {});
+          }
+        } catch (e) {}
+      }
+
+      function toggleFullscreen() {
+        try {
+          if (document.fullscreenElement || document.webkitFullscreenElement) {
+            const exitFn = document.exitFullscreen || document.webkitExitFullscreen;
+            if (typeof exitFn === "function") exitFn.call(document);
+          } else {
+            const el = document.documentElement;
+            const reqFn = el.requestFullscreen || el.webkitRequestFullscreen;
+            if (typeof reqFn === "function") {
+              const p = reqFn.call(el);
+              if (p && typeof p.catch === "function") p.catch(() => {});
+            }
+          }
+        } catch (e) {}
+      }
+
+      /* --- RENDER GESTIONE IMMAGINI --- */
+      function showNotice(text, isErr = false) {
+        DOM.manageNotice.textContent = text;
+        DOM.manageNotice.className = "notice" + (isErr ? " err" : "");
+      }
+
+      function showQrNotice(text, isErr = false) {
+        DOM.qrNotice.textContent = text;
+        DOM.qrNotice.className = "notice" + (isErr ? " err" : "");
+      }
+
+      function renderManageList() {
+        DOM.statsCount.innerHTML = "Immagini: <strong>" + images.length + "</strong>";
+        DOM.statsSize.innerHTML = "Peso stimato: <strong>" + estimateMB() + " MB</strong>";
+        DOM.imgList.innerHTML = "";
+
+        if (images.length === 0) {
+          DOM.imgList.innerHTML = '<div style="text-align:center;font-size:11px;color:var(--text-sec);padding:16px;">Nessuna immagine presente.</div>';
+          return;
+        }
+
+        images.forEach((img, idx) => {
+          const row = document.createElement("div");
+          row.className = "img-row";
+
+          const kb = Math.round((img.dataUrl.length * 0.75) / 1024);
+
+          row.innerHTML = `
+            <div class="img-thumb"><img src="${img.dataUrl}" alt="" /></div>
+            <div class="img-meta">
+              <div class="img-name">${idx + 1}. ${escapeHtml(img.name || "Immagine")}</div>
+              <div class="img-size">~${kb} KB</div>
+            </div>
+          `;
+
+          const actions = document.createElement("div");
+          actions.className = "row-actions";
+
+          const upBtn = document.createElement("button");
+          upBtn.type = "button";
+          upBtn.className = "mini-btn";
+          upBtn.textContent = "↑";
+          upBtn.disabled = idx === 0;
+          upBtn.onclick = async () => {
+            [images[idx - 1], images[idx]] = [images[idx], images[idx - 1]];
+            await saveStateToDB();
+            renderManageList();
+            renderViewer();
+          };
+
+          const downBtn = document.createElement("button");
+          downBtn.type = "button";
+          downBtn.className = "mini-btn";
+          downBtn.textContent = "↓";
+          downBtn.disabled = idx === images.length - 1;
+          downBtn.onclick = async () => {
+            [images[idx + 1], images[idx]] = [images[idx], images[idx + 1]];
+            await saveStateToDB();
+            renderManageList();
+            renderViewer();
+          };
+
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "mini-btn del";
+          delBtn.textContent = "✕";
+          delBtn.onclick = async () => {
+            images.splice(idx, 1);
+            await saveStateToDB();
+            renderManageList();
+            renderViewer();
+            showNotice("Immagine rimossa.");
+          };
+
+          actions.appendChild(upBtn);
+          actions.appendChild(downBtn);
+          actions.appendChild(delBtn);
+          row.appendChild(actions);
+          DOM.imgList.appendChild(row);
+        });
+      }
+
+      function escapeHtml(str) {
+        return String(str).replace(/[&<>"']/g, (m) => ({
+          "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+        }[m]));
+      }
+
+      /* --- ESPORTAZIONE FILE UNICO INDEX.HTML --- */
+      function exportIndexHtml() {
+        const payload = { images, shareLink: SHARE_LINK.get() };
+        const closeScriptRe = new RegExp("<" + "/script>", "gi");
+        const safeCloseScript = "<" + "\\/script>";
+        const serialized = JSON.stringify(payload).replace(closeScriptRe, safeCloseScript);
+
+        const block =
+          "/*__READER_EMBEDDED_ASSETS_START__*/\n    const EMBEDDED_ASSETS = " +
+          serialized +
+          ";\n    /*__READER_EMBEDDED_ASSETS_END__*/";
+
+        const markerRe = /\/\*__READER_EMBEDDED_ASSETS_START__\*\/[\s\S]*?\/\*__READER_EMBEDDED_ASSETS_END__\*\//;
+        const outHtml = CLEAN_HTML_SNAPSHOT.replace(markerRe, block);
+
+        const blob = new Blob([outHtml], { type: "text/html;charset=utf-8" });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = url;
+        a.download = "index.html";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        setTimeout(() => URL.revokeObjectURL(url), 1500);
+
+        showNotice("File unico index.html esportato (" + images.length + " immagini, ~" + estimateMB() + " MB).");
+      }
+
+      /* --- MODALI GESTIONE & QR CODE --- */
+      function openManageOrPin() {
+        if (unlocked) {
+          showNotice("");
+          renderManageList();
+          DOM.manageModal.classList.add("open");
+        } else {
+          DOM.pinInput.value = "";
+          DOM.pinError.textContent = "";
+          DOM.pinModal.classList.add("open");
+          setTimeout(() => DOM.pinInput.focus(), 50);
+        }
+      }
+
+      function openQrModal() {
+        const currentLink = SHARE_LINK.get();
+        DOM.qrLinkInput.value = currentLink;
+        showQrNotice("");
+        QR_GEN.drawToCanvas(DOM.qrCanvas, currentLink);
+        DOM.qrModal.classList.add("open");
+      }
+
+      function closeQrModal() {
+        DOM.qrModal.classList.remove("open");
+      }
+
+      /* --- EVENTI --- */
+      DOM.borealNexusBtn.addEventListener("click", () => {
+        requestMobileFullscreen();
+        DOM.viewerShell.classList.remove("ui-hidden");
+        renderViewer();
+        showScreen(DOM.viewerShell);
+      });
+
+      DOM.backHomeBtn.addEventListener("click", () => {
+        showScreen(DOM.homeScreen);
+      });
+
+      DOM.prevBtn.addEventListener("click", goPrev);
+      DOM.nextBtn.addEventListener("click", goNext);
+      DOM.fullscreenBtn.addEventListener("click", toggleFullscreen);
+      DOM.homeFullscreenBtn.addEventListener("click", toggleFullscreen);
+
+      // Gestione PIN
+      DOM.manageBtn.addEventListener("click", openManageOrPin);
+      DOM.homeManageBtn.addEventListener("click", openManageOrPin);
+
+      function checkPin() {
+        if (DOM.pinInput.value.trim() === ADMIN_PIN) {
+          unlocked = true;
+          DOM.pinModal.classList.remove("open");
+          showNotice("");
+          renderManageList();
+          DOM.manageModal.classList.add("open");
+        } else {
+          DOM.pinError.textContent = "PIN errato.";
+          DOM.pinInput.value = "";
+          DOM.pinInput.focus();
+        }
+      }
+
+      DOM.pinSubmitBtn.addEventListener("click", checkPin);
+      DOM.pinInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") checkPin();
+      });
+      DOM.closePinBtn.addEventListener("click", () => DOM.pinModal.classList.remove("open"));
+
+      // Modale Gestione
+      DOM.closeManageBtn.addEventListener("click", () => DOM.manageModal.classList.remove("open"));
+      DOM.doneManageBtn.addEventListener("click", () => DOM.manageModal.classList.remove("open"));
+      DOM.openQrBtn.addEventListener("click", openQrModal);
+
+      DOM.addImgBtn.addEventListener("click", () => DOM.fileInput.click());
+
+      DOM.fileInput.addEventListener("change", async (e) => {
+        const files = Array.from(e.target.files || []);
+        if (!files.length) return;
+        showNotice("Caricamento in corso...");
+        for (const f of files) {
+          try {
+            const dataUrl = await fileToDataUrl(f);
+            images.push({ name: f.name, dataUrl });
+          } catch (err) {}
+        }
+        DOM.fileInput.value = "";
+        await saveStateToDB();
+        renderManageList();
+        renderViewer();
+        showNotice(files.length + " immagine/i aggiunta/e.");
+      });
+
+      DOM.clearAllBtn.addEventListener("click", async () => {
+        if (images.length === 0) return;
+        if (!confirm("Rimuovere tutte le immagini caricate?")) return;
+        images = [];
+        currentIndex = 0;
+        await saveStateToDB();
+        renderManageList();
+        renderViewer();
+        showNotice("Tutte le immagini sono state rimosse.");
+      });
+
+      DOM.exportBtn.addEventListener("click", exportIndexHtml);
+
+      // Eventi QR Code
+      DOM.closeQrTopBtn.addEventListener("click", closeQrModal);
+      DOM.closeQrBtn.addEventListener("click", closeQrModal);
+
+      DOM.qrSaveLinkBtn.addEventListener("click", () => {
+        const saved = SHARE_LINK.set(DOM.qrLinkInput.value);
+        const ok = QR_GEN.drawToCanvas(DOM.qrCanvas, saved);
+        if (!saved) {
+          showQrNotice("Link rimosso.", true);
+        } else if (ok) {
+          showQrNotice("Link salvato e QR Code generato.");
+        } else {
+          showQrNotice("Link troppo lungo per il QR Code.", true);
+        }
+      });
+
+      DOM.qrLinkInput.addEventListener("keydown", (e) => {
+        if (e.key === "Enter") DOM.qrSaveLinkBtn.click();
+      });
+
+      DOM.qrCopyLinkBtn.addEventListener("click", async () => {
+        const url = (DOM.qrLinkInput.value || SHARE_LINK.get()).trim();
+        if (!url) {
+          showQrNotice("Nessun link da copiare.", true);
+          return;
+        }
+        try {
+          await navigator.clipboard.writeText(url);
+          showQrNotice("Link copiato negli appunti.");
+        } catch (e) {
+          DOM.qrLinkInput.select();
+          document.execCommand("copy");
+          showQrNotice("Link copiato.");
+        }
+      });
+
+      DOM.qrDownloadBtn.addEventListener("click", () => {
+        const url = (DOM.qrLinkInput.value || SHARE_LINK.get()).trim();
+        if (!url) {
+          showQrNotice("Inserisci prima un link e premi Salva Link.", true);
+          return;
+        }
+        const ok = QR_GEN.drawToCanvas(DOM.qrCanvas, url);
+        if (!ok) {
+          showQrNotice("Impossibile generare il QR Code.", true);
+          return;
+        }
+        const a = document.createElement("a");
+        a.href = DOM.qrCanvas.toDataURL("image/png");
+        a.download = "qr_code.png";
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        showQrNotice("QR Code scaricato (qr_code.png).");
+      });
+
+      // Swipe e Tap full-screen su smartphone
+      let touchStartX = 0;
+      let touchStartY = 0;
+
+      DOM.stage.addEventListener("touchstart", (e) => {
+        if (e.touches.length !== 1) return;
+        touchStartX = e.touches[0].clientX;
+        touchStartY = e.touches[0].clientY;
+      }, { passive: true });
+
+      DOM.stage.addEventListener("touchend", (e) => {
+        if (e.changedTouches.length !== 1) return;
+        lastTouchTime = Date.now();
+        const dx = e.changedTouches[0].clientX - touchStartX;
+        const dy = e.changedTouches[0].clientY - touchStartY;
+
+        if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy)) {
+          if (dx < 0) goNext();
+          else goPrev();
+        } else if (Math.abs(dx) < 10 && Math.abs(dy) < 10 && images.length > 0) {
+          DOM.viewerShell.classList.toggle("ui-hidden");
+        }
+      }, { passive: true });
+
+      // Click su desktop per nascondere/mostrare barre
+      DOM.stage.addEventListener("click", () => {
+        if (Date.now() - lastTouchTime < 450) return;
+        if (images.length > 0) {
+          DOM.viewerShell.classList.toggle("ui-hidden");
+        }
+      });
+
+      // Frecce tastiera su PC
+      window.addEventListener("keydown", (e) => {
+        if (
+          !DOM.viewerShell.classList.contains("active") ||
+          DOM.pinModal.classList.contains("open") ||
+          DOM.manageModal.classList.contains("open") ||
+          DOM.qrModal.classList.contains("open")
+        ) return;
+        if (e.key === "ArrowLeft") goPrev();
+        if (e.key === "ArrowRight") goNext();
+      });
+
+      /* --- AVVIO --- */
+      (async () => {
+        const saved = await loadStateFromDB();
+        if (saved && Array.isArray(saved.images)) {
+          images = saved.images;
+        } else if (EMBEDDED_ASSETS && Array.isArray(EMBEDDED_ASSETS.images)) {
+          images = [...EMBEDDED_ASSETS.images];
+        }
+        renderViewer();
+      })();
+    })();
+  </script>
+</body>
+</html>
